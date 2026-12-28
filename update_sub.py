@@ -132,6 +132,10 @@ IPV4_RE = re.compile(r"^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\
 
 WARP_CIDRS = ["162.159.192.0/22", "188.114.96.0/22"]
 
+# Лимит клиента: 4 MiB на файл (grpc max message). sub_b64.txt весит ~4/3 от текста,
+# поэтому бюджет текста: 4194304 * 3 / 4 с запасом на перевод строки и округление.
+TEXT_BUDGET_BYTES = 3145000
+
 AI_COUNTRIES = {"US", "DE", "NL", "GB", "JP", "SG", "CA", "FR"}
 GAME_COUNTRIES = {"FI", "SE", "DE", "NL", "PL", "TR", "KZ", "AM", "GE", "AE"}
 STREAM_COUNTRIES = {"NL", "DE", "RO", "BG", "KZ", "TR"}
@@ -865,6 +869,29 @@ def build_text_response(nodes, results, geo_stats):
     ]) + "\n"
 
 
+def select_text_nodes(nodes, results, geo_stats):
+    """Все узлы белого списка без обрезки; затем узлы обычного пула
+    в случайном порядке, пока размер текста не достигнет TEXT_BUDGET_BYTES."""
+    whitelist = [n for n in nodes if n["whitelist"]]
+    normal = [n for n in nodes if not n["whitelist"]]
+    random.shuffle(normal)
+
+    # Размер текста растёт ровно на len(строка)+1 на каждый узел
+    selected = list(whitelist)
+    size = len(build_text_response(selected, results, geo_stats).encode("utf-8"))
+    wl_size = size
+    if size > TEXT_BUDGET_BYTES:
+        sys.stderr.write("ПРЕДУПРЕЖДЕНИЕ: белый список %d байт больше бюджета %d\n"
+                         % (size, TEXT_BUDGET_BYTES))
+    for n in normal:
+        line_size = len(display_uri(n["key"], n["display"]).encode("utf-8")) + 1
+        if size + line_size > TEXT_BUDGET_BYTES:
+            break
+        selected.append(n)
+        size += line_size
+    return selected, wl_size, len(whitelist), len(normal)
+
+
 def build_json_response(nodes, results, geo_stats):
     profiles = []
     counts = []
@@ -912,11 +939,18 @@ def main():
                      ("ok" if g["ok"] else ("ошибка или таймаут" if g["sent"] else "не нужен")),
                      g["domains"], no_country, warp_count))
 
-    text = build_text_response(nodes, results, geo_stats)
+    selected, wl_size, wl_count, normal_count = select_text_nodes(nodes, results, geo_stats)
+    text = build_text_response(selected, results, geo_stats)
+    text_bytes = text.encode("utf-8")
+    b64 = base64.b64encode(text_bytes).decode("ascii") + "\n"
     with open(os.path.join(root, "sub.txt"), "w", encoding="utf-8") as f:
         f.write(text)
     with open(os.path.join(root, "sub_b64.txt"), "w", encoding="utf-8") as f:
-        f.write(base64.b64encode(text.encode("utf-8")).decode("ascii") + "\n")
+        f.write(b64)
+    print("Лимит: whitelist %d узлов (%d байт), в файл вошло %d из %d обычных узлов"
+          % (wl_count, wl_size, len(selected) - wl_count, normal_count))
+    print("Размер: sub.txt %d байт, sub_b64.txt %d байт (лимит 4194304)"
+          % (len(text_bytes), len(b64.encode("ascii"))))
 
     profiles, counts = build_json_response(nodes, results, geo_stats)
     with open(os.path.join(root, "config.json"), "w", encoding="utf-8") as f:
