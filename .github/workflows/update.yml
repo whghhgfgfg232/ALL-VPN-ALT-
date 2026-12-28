@@ -1,0 +1,36 @@
+name: Update VPN Subscription
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate subscriptions
+        run: python update_sub.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add sub.txt sub_b64.txt config.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-update VPN subscriptions"
+            git push
+          else
+            echo "No changes to commit"
+          fi
