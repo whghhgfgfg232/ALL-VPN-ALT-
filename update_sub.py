@@ -26,7 +26,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
+from datetime import datetime, timedelta, timezone
 
 # ============================================================
 # Константы
@@ -115,8 +116,17 @@ GROUP_LABELS = {
 
 USER_AGENT = "HiddifyNext/2.5.7 (android) like ClashMeta v2ray sing-box"
 SOURCE_TIMEOUT = 3.5
-GEO_TIMEOUT = 2.5
-GEO_TTL = 60 * 60
+GEO_TIMEOUT = 8.0            # ip-api.com: таймаут 8 с
+GEO_RETRIES = 2             # и 2 повтора при сбое
+GEO_RETRY_SLEEP = 5.0
+GEO_TTL = 7 * 24 * 3600     # страна IP меняется редко: кэш на 7 дней
+GEO_BATCH_SIZE = 100        # лимит ip-api на один batch-запрос
+GEO_BATCH_SLEEP = 4.0       # ~15 запросов в минуту (лимит ip-api)
+GEO_MAX_BATCHES = 40        # не больше 4000 IP за один запуск
+GEO_CACHE_FILE = "geo_cache.json"
+DNS_TIMEOUT = 8.0           # общий таймаут параллельного DNS-резолва
+DNS_WORKERS = 50
+MSK_OFFSET = 3 * 3600       # Москва: UTC+3 без перехода на летнее время
 MAX_PER_PROFILE = 40
 GEO_API = "http://ip-api.com/batch?fields=query,countryCode,status"
 PING_DESTINATION = "http://gstatic.com"
@@ -132,9 +142,8 @@ IPV4_RE = re.compile(r"^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\
 
 WARP_CIDRS = ["162.159.192.0/22", "188.114.96.0/22"]
 
-# Лимит клиента: 4 MiB на файл (grpc max message). sub_b64.txt весит ~4/3 от текста,
-# поэтому бюджет текста: 4194304 * 3 / 4 с запасом на перевод строки и округление.
-TEXT_BUDGET_BYTES = 3145000
+# Лимит клиента: 4 MiB на файл (grpc max message). sub_b64.txt весит ~4/3 от текста.
+TEXT_BUDGET_BYTES = 2800000  # 2.8 МБ UTF-8 для обычного пула; белый список не режется
 
 AI_COUNTRIES = {"US", "DE", "NL", "GB", "JP", "SG", "CA", "FR"}
 GAME_COUNTRIES = {"FI", "SE", "DE", "NL", "PL", "TR", "KZ", "AM", "GE", "AE"}
@@ -335,8 +344,9 @@ def shuffle(arr):
 
 
 def flag_of(cc):
+    # None, если страна не определена: в названии тогда нет флага вообще
     if not cc or not re.match(r"^[A-Z]{2}$", cc):
-        return "🌐"
+        return None
     return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc)
 
 
@@ -347,7 +357,7 @@ def declared_flag(name):
     for rx, cc in COUNTRY_RES:
         if rx.search(name):
             return flag_of(cc)
-    return "🌐"
+    return None
 
 
 def host_of(key):
@@ -408,13 +418,15 @@ def parse_body(text, depth=0):
 
 def _attempt(source, url, ua):
     info = {"source": source, "host": "?", "status": "-", "chars": 0,
-            "format": "-", "uris": [], "added": 0, "error": ""}
+            "format": "-", "uris": [], "added": 0, "error": "", "bytes": 0}
     try:
         info["host"] = urllib.parse.urlparse(url).hostname or "?"
         req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
         with urllib.request.urlopen(req, timeout=SOURCE_TIMEOUT) as resp:
             info["status"] = str(resp.status)
-            text = resp.read().decode("utf-8", errors="replace")
+            raw = resp.read()
+            info["bytes"] = len(raw)
+            text = raw.decode("utf-8", errors="replace")
         info["chars"] = len(text)
         info["format"], info["uris"] = parse_body(text)
     except urllib.error.HTTPError as e:
@@ -466,7 +478,7 @@ def collect_nodes(results):
                 node = {
                     "key": main, "name": "", "host": host,
                     "groups": set(), "sources": set(), "whitelist": False,
-                    "cc": None, "warp": False, "real": "🌐", "declared": "🌐",
+                    "cc": None, "warp": False, "real": None, "declared": None,
                     "author": "", "display": "", "xray": None,
                 }
                 nodes[main] = node
@@ -496,68 +508,122 @@ def author_label(n):
 # Страны: только готовые IPv4, один POST на ip-api
 # ============================================================
 
-def geo_batch(ips):
+GEO_CACHE = {}  # ip -> {"cc": ..., "exp": unix time}
+
+
+def load_geo_cache(path=GEO_CACHE_FILE):
     try:
-        req = urllib.request.Request(
-            GEO_API, data=json.dumps(ips).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=GEO_TIMEOUT) as resp:
-            if not (200 <= resp.status < 300):
-                return False
-            arr = json.loads(resp.read().decode("utf-8"))
-        exp = time.time() + GEO_TTL
-        for item in (arr if isinstance(arr, list) else []):
-            if item and item.get("query"):
-                GEO_CACHE[item["query"]] = {
-                    "cc": item["countryCode"] if item.get("status") == "success" else None,
-                    "exp": exp,
-                }
-        return True
-    except Exception:
-        return False
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    now = time.time()
+    for ip, v in (data or {}).items():
+        if isinstance(v, dict) and v.get("exp", 0) > now:
+            GEO_CACHE[ip] = v
 
 
-GEO_CACHE = {}
+def save_geo_cache(path=GEO_CACHE_FILE):
+    now = time.time()
+    data = {ip: v for ip, v in GEO_CACHE.items() if v.get("exp", 0) > now}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=0, sort_keys=True)
+        f.write("\n")
+
+
+def geo_batch(ips):
+    """Один POST на ip-api; при сбое до GEO_RETRIES повторов."""
+    body = json.dumps(ips).encode("utf-8")
+    for attempt in range(GEO_RETRIES + 1):
+        try:
+            req = urllib.request.Request(
+                GEO_API, data=body,
+                headers={"Content-Type": "application/json", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=GEO_TIMEOUT) as resp:
+                arr = json.loads(resp.read().decode("utf-8"))
+            exp = time.time() + GEO_TTL
+            for item in (arr if isinstance(arr, list) else []):
+                if item and item.get("query"):
+                    GEO_CACHE[item["query"]] = {
+                        "cc": item.get("countryCode") if item.get("status") == "success" else None,
+                        "exp": exp,
+                    }
+            return True
+        except Exception as e:
+            sys.stderr.write("GEO попытка %d: %s\n" % (attempt + 1, sanitize(e)))
+            if attempt < GEO_RETRIES:
+                time.sleep(GEO_RETRY_SLEEP * (attempt + 1))
+    return False
+
+
+def resolve_domains(hosts):
+    """Параллельный DNS (socket.gethostbyname): домен -> IPv4. Не ответившие пропускаются."""
+    result = {}
+    if not hosts:
+        return result
+    ex = ThreadPoolExecutor(max_workers=DNS_WORKERS)
+    futs = {ex.submit(socket.gethostbyname, h): h for h in hosts}
+    done, _ = wait(futs, timeout=DNS_TIMEOUT)
+    for f in done:
+        try:
+            ip = f.result()
+            if is_ipv4(ip):
+                result[futs[f]] = ip
+        except Exception:
+            pass
+    ex.shutdown(wait=False, cancel_futures=True)
+    return result
 
 
 def resolve_countries(hosts):
+    """Возвращает страны по хостам: IP-хосты напрямую, домены через DNS -> IP -> ip-api."""
     now = time.time()
     unique = list(OrderedDict.fromkeys(hosts))
-    countries = {}
-    misses = []
-    ipv4 = domains = cached = 0
+    ip_of = {h: h for h in unique if is_ipv4(h)}
+    domains = [h for h in unique if not is_ipv4(h)]
+    dns = resolve_domains(domains)
+    ip_of.update(dns)
 
-    for h in unique:
-        if not is_ipv4(h):
-            domains += 1
-            countries[h] = None
-            continue
-        ipv4 += 1
-        c = GEO_CACHE.get(h)
+    ips = list(OrderedDict.fromkeys(ip_of.values()))
+    cached = 0
+    misses = []
+    for ip in ips:
+        c = GEO_CACHE.get(ip)
         if c and c["exp"] > now:
             cached += 1
-            countries[h] = c["cc"]
         else:
-            misses.append(h)
+            misses.append(ip)
 
-    sent = 0
+    to_send = misses[:GEO_MAX_BATCHES * GEO_BATCH_SIZE]
     ok = False
-    for i in range(0, len(misses), 100):
-        batch = misses[i:i + 100]
+    sent = 0
+    for i in range(0, len(to_send), GEO_BATCH_SIZE):
+        batch = to_send[i:i + GEO_BATCH_SIZE]
         if geo_batch(batch):
             ok = True
         sent += len(batch)
-        if i + 100 < len(misses):
-            time.sleep(1.0)  # уважение к лимиту ip-api (45 req/min)
+        if i + GEO_BATCH_SIZE < len(to_send):
+            time.sleep(GEO_BATCH_SLEEP)
 
-    for h in misses:
-        c = GEO_CACHE.get(h)
-        countries[h] = c["cc"] if (c and c["exp"] > time.time()) else None
+    now2 = time.time()
+    countries = {}
+    for h in unique:
+        ip = ip_of.get(h)
+        c = GEO_CACHE.get(ip) if ip else None
+        countries[h] = c["cc"] if (c and c["exp"] > now2) else None
 
     return {
         "countries": countries,
-        "info": {"ipv4": ipv4, "cached": cached, "sent": sent, "ok": ok,
-                 "domains": domains, "left": 0},
+        "ip_of": ip_of,
+        "info": {
+            "ipv4": sum(1 for h in unique if is_ipv4(h)),
+            "domains": len(domains),
+            "dns_resolved": len(dns),
+            "cached": cached,
+            "sent": sent,
+            "ok": ok,
+            "left": len(misses) - sent,
+        },
     }
 
 
@@ -782,7 +848,8 @@ def pick_xray_nodes(candidates, sort_by_stability):
 def build_xray_profile(p, lst):
     proxies = []
     for i, n in enumerate(lst):
-        label = "".join(f"{n['real']} {n['name'] or 'Server'}")[:40]
+        label = ((n["real"] + " ") if n["real"] else "") + (clean_name(n["name"]) or "Server")
+        label = label[:40]
         proxies.append(to_xray_outbound(n["xray"], "%s%d %s" % (p["prefix"], i, label)))
 
     balancer_tag = "balancer-%s" % p["key"]
@@ -829,6 +896,20 @@ def build_xray_profile(p, lst):
 # Формирование ответов
 # ============================================================
 
+def clean_name(name):
+    return re.sub(r"\s+", " ", (name or "").replace("🌐", "")).strip()
+
+
+def build_display(author, real, declared, name):
+    """Блоки «Реал» и «Заявл» выводятся только когда страна определена."""
+    tags = ["Автор: %s" % author]
+    if real:
+        tags.append("Реал: %s" % real)
+    if declared:
+        tags.append("Заявл: %s" % declared)
+    return "[%s] %s" % (" | ".join(tags), clean_name(name) or "Server")
+
+
 def display_uri(key, name):
     if key.lower().startswith("vmess://"):
         try:
@@ -854,10 +935,10 @@ def diag_lines(results):
     return lines
 
 
-def build_text_response(nodes, results, geo_stats):
+def build_text_response(nodes, results, geo_stats, title=PROFILE_TITLE):
     uris = [display_uri(n["key"], n["display"]) for n in nodes]
     return "\n".join([
-        "#profile-title: Unified Auto VPN (HiddifyCode + Igorek)",
+        "#profile-title: %s" % title,
         "#profile-update-interval: 1",
         "# ===== Диагностика источников =====",
         "# Время: %s" % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -904,65 +985,219 @@ def build_json_response(nodes, results, geo_stats):
 
 
 # ============================================================
+# Статистика: stats.json (для сайта) и servers_log.txt (читаемый отчёт)
+# ============================================================
+
+PROTOCOL_ORDER = ["VLESS", "VMess", "Trojan", "Hysteria2", "SS", "Другие"]
+
+AUTHOR_CATALOG = [
+    ("HiddifyCode", ["hiddifycode"]),
+    ("Игорек", ["igorek"]),
+    ("zieng2", ["zieng2"]),
+    ("kort0881", ["kort0881_sni", "kort0881_clean"]),
+    ("ByeWhiteLists", ["byewhitelists"]),
+    ("Hidashimora", ["hidashimora"]),
+]
+
+
+def protocol_label(key):
+    scheme = key.split("://", 1)[0].lower()
+    return {"vless": "VLESS", "vmess": "VMess", "trojan": "Trojan",
+            "hysteria2": "Hysteria2", "hy2": "Hysteria2", "ss": "SS"}.get(scheme, "Другие")
+
+
+def build_stats(nodes, selected, results, geo_info, sizes, profile_counts):
+    now = datetime.now(timezone.utc)
+    msk = now + timedelta(seconds=MSK_OFFSET)
+    in_sub = set(id(n) for n in selected)
+
+    protocols = OrderedDict((k, 0) for k in PROTOCOL_ORDER)
+    countries = {}
+    for n in nodes:
+        protocols[protocol_label(n["key"])] += 1
+        cc = n["cc"] or "Неизвестно"
+        countries[cc] = countries.get(cc, 0) + 1
+
+    sources = []
+    for r in results:
+        src = r["source"]
+        sources.append({
+            "id": src["id"],
+            "author": src["author"],
+            "group": src["group"],
+            "category": "Белый список" if src["isWhitelist"] else "РФ-пул",
+            "http_status": r["status"],
+            "error": r["error"],
+            "downloaded_bytes": r.get("bytes", 0),
+            "lines_found": len(r["uris"]),
+            "added_unique": r["added"],
+            "in_subscription": sum(1 for n in selected if src["id"] in n["sources"]),
+        })
+
+    authors = []
+    for label, groups in AUTHOR_CATALOG:
+        g = set(groups)
+        members = [n for n in nodes if n["groups"] & g]
+        authors.append({
+            "name": label,
+            "unique_nodes": len(members),
+            "whitelist_nodes": sum(1 for n in members if n["whitelist"]),
+            "in_subscription": sum(1 for n in members if id(n) in in_sub),
+        })
+
+    return {
+        "updated_utc": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "updated_msk": msk.strftime("%Y-%m-%d %H:%M:%S МСК"),
+        "unique_nodes": len(nodes),
+        "whitelist_nodes": sum(1 for n in nodes if n["whitelist"]),
+        "regular_nodes": sum(1 for n in nodes if not n["whitelist"]),
+        "in_subscription": len(selected),
+        "authors": authors,
+        "sources": sources,
+        "protocols": protocols,
+        "countries": [{"code": k, "count": v} for k, v in
+                      sorted(countries.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "geo": geo_info,
+        "sizes": sizes,
+        "profiles": profile_counts,
+    }
+
+
+def render_log(st):
+    lines = [
+        "Отчёт обновления подписки ALL-VPN-ALT",
+        "=" * 60,
+        "Обновлено (UTC): %s" % st["updated_utc"],
+        "Обновлено (МСК): %s" % st["updated_msk"],
+        "",
+        "Узлы:",
+        "  уникальных всего:       %d" % st["unique_nodes"],
+        "  белый список:           %d" % st["whitelist_nodes"],
+        "  РФ-пул (обычные):       %d" % st["regular_nodes"],
+        "  попало в sub.txt:       %d" % st["in_subscription"],
+        "",
+        "Размеры файлов:",
+    ]
+    for k, v in st["sizes"].items():
+        lines.append("  %-14s %s" % (k, v))
+    lines += ["", "Источники:",
+              "  %-6s %-22s %-14s %-8s %-12s %-7s %-10s %s" % (
+                  "ID", "Автор", "Категория", "HTTP", "Скачано, Б", "Строк", "Добавлено", "В подписке")]
+    for s_ in st["sources"]:
+        lines.append("  %-6s %-22s %-14s %-8s %-12d %-7d %-10d %d%s" % (
+            s_["id"], s_["author"][:22], s_["category"], s_["http_status"],
+            s_["downloaded_bytes"], s_["lines_found"], s_["added_unique"], s_["in_subscription"],
+            ("   ! " + s_["error"]) if s_["error"] else ""))
+    lines += ["", "Авторы (уникальные узлы):"]
+    for a in st["authors"]:
+        lines.append("  %-16s всего %-6d белый список %-6d в подписке %d" % (
+            a["name"], a["unique_nodes"], a["whitelist_nodes"], a["in_subscription"]))
+    lines += ["", "Протоколы:"]
+    for k, v in st["protocols"].items():
+        lines.append("  %-10s %d" % (k, v))
+    lines += ["", "Страны (по GeoIP, реальные):"]
+    for c in st["countries"]:
+        lines.append("  %-12s %d" % (c["code"], c["count"]))
+    g = st["geo"]
+    lines += ["", "GeoIP / DNS:",
+              "  IPv4-узлов: %d, доменов: %d, DNS разрешено: %d" % (g["ipv4"], g["domains"], g["dns_resolved"]),
+              "  из кэша: %d, отправлено в ip-api: %d (%s), осталось без страны на следующий запуск: %d" % (
+                  g["cached"], g["sent"], "ok" if g["ok"] else ("ошибка или таймаут" if g["sent"] else "не нужен"),
+                  g["left"]),
+              "", "Профили Xray: " + "; ".join(st["profiles"]), ""]
+    return "\n".join(lines) + "\n"
+
+
+# ============================================================
 # main
 # ============================================================
 
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
+    load_geo_cache(os.path.join(root, GEO_CACHE_FILE))
+
     results = fetch_all(SOURCES)
     nodes = collect_nodes(results)
 
-    geo = {"countries": {}, "info": {"ipv4": 0, "cached": 0, "sent": 0, "ok": False, "domains": 0, "left": 0}}
+    geo = {"countries": {}, "ip_of": {},
+           "info": {"ipv4": 0, "domains": 0, "dns_resolved": 0, "cached": 0,
+                    "sent": 0, "ok": False, "left": 0}}
     try:
         geo = resolve_countries([n["host"] for n in nodes])
     except Exception as e:
         sys.stderr.write("GEO error: %s\n" % sanitize(e))
 
+    ip_of = geo["ip_of"]
     no_country = warp_count = 0
     for n in nodes:
         n["cc"] = geo["countries"].get(n["host"])
         if not n["cc"]:
             no_country += 1
-        n["warp"] = is_ipv4(n["host"]) and in_warp(n["host"])
+        ip = ip_of.get(n["host"])
+        n["warp"] = bool(ip) and in_warp(ip)
         if n["warp"]:
             warp_count += 1
         n["real"] = flag_of(n["cc"])
         n["declared"] = declared_flag(n["name"])
         n["author"] = author_label(n)
-        n["display"] = "[Автор: %s | Реал: %s | Заявл: %s] %s" % (
-            n["author"], n["real"], n["declared"], n["name"] or "Server")
+        n["display"] = build_display(n["author"], n["real"], n["declared"], n["name"])
 
     g = geo["info"]
-    geo_stats = ("IPv4: %d (кэш %d, в запросе %d, ip-api %s) | домены без DNS: %d | "
-                 "без страны: %d | WARP-диапазон: %d" % (
-                     g["ipv4"], g["cached"], g["sent"],
+    geo_stats = ("IPv4: %d | доменов: %d (DNS: %d) | кэш: %d | в запросе: %d (ip-api %s) | "
+                 "осталось: %d | без страны: %d | WARP: %d" % (
+                     g["ipv4"], g["domains"], g["dns_resolved"], g["cached"], g["sent"],
                      ("ok" if g["ok"] else ("ошибка или таймаут" if g["sent"] else "не нужен")),
-                     g["domains"], no_country, warp_count))
+                     g["left"], no_country, warp_count))
 
     selected, wl_size, wl_count, normal_count = select_text_nodes(nodes, results, geo_stats)
+    wl_nodes = [n for n in nodes if n["whitelist"]]
+
     text = build_text_response(selected, results, geo_stats)
     text_bytes = text.encode("utf-8")
     b64 = base64.b64encode(text_bytes).decode("ascii") + "\n"
+    wl_text = build_text_response(wl_nodes, results, geo_stats,
+                                  title="Unified Auto VPN (Белый список)")
+    wl_bytes = wl_text.encode("utf-8")
+
     with open(os.path.join(root, "sub.txt"), "w", encoding="utf-8") as f:
         f.write(text)
     with open(os.path.join(root, "sub_b64.txt"), "w", encoding="utf-8") as f:
         f.write(b64)
-    print("Лимит: whitelist %d узлов (%d байт), в файл вошло %d из %d обычных узлов"
-          % (wl_count, wl_size, len(selected) - wl_count, normal_count))
-    print("Размер: sub.txt %d байт, sub_b64.txt %d байт (лимит 4194304)"
-          % (len(text_bytes), len(b64.encode("ascii"))))
+    with open(os.path.join(root, "sub_wl.txt"), "w", encoding="utf-8") as f:
+        f.write(wl_text)
 
     profiles, counts = build_json_response(nodes, results, geo_stats)
     with open(os.path.join(root, "config.json"), "w", encoding="utf-8") as f:
         json.dump(profiles, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-    print("Итого уникальных узлов: %d" % len(nodes))
+    sizes = {
+        "sub.txt": "%d байт" % len(text_bytes),
+        "sub_b64.txt": "%d байт" % len(b64.encode("ascii")),
+        "sub_wl.txt": "%d байт" % len(wl_bytes),
+        "лимит клиента": "4194304 байт",
+        "бюджет обычных": "%d байт" % TEXT_BUDGET_BYTES,
+    }
+    geo_info = dict(g, left=g["left"])
+    stats = build_stats(nodes, selected, results, geo_info, sizes, counts)
+    with open(os.path.join(root, "stats.json"), "w", encoding="utf-8") as f:
+        json.dump(stats, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    with open(os.path.join(root, "servers_log.txt"), "w", encoding="utf-8") as f:
+        f.write(render_log(stats))
+
+    save_geo_cache(os.path.join(root, GEO_CACHE_FILE))
+
+    print("Уникальных узлов: %d (белый список %d, обычных %d)" % (len(nodes), wl_count, normal_count))
+    print("Лимит: белый список %d байт, в sub.txt обычных узлов: %d из %d" % (
+        wl_size, len(selected) - wl_count, normal_count))
+    print("Размеры: sub.txt %d, sub_b64.txt %d, sub_wl.txt %d байт (лимит 4194304)" % (
+        len(text_bytes), len(b64.encode("ascii")), len(wl_bytes)))
     print("GEO: %s" % geo_stats)
-    print("Профилей Xray: %d/%d (%s)" % (len(profiles), len(PROFILES), ";".join(counts)))
+    print("Профили Xray: %d/%d (%s)" % (len(profiles), len(PROFILES), ";".join(counts)))
     for line in diag_lines(results):
         print(line)
-    print("Файлы записаны: sub.txt, sub_b64.txt, config.json")
+    print("Файлы записаны: sub.txt, sub_b64.txt, sub_wl.txt, config.json, stats.json, servers_log.txt, geo_cache.json")
 
 
 if __name__ == "__main__":
