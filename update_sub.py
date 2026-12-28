@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 
 # ============================================================
 # Константы
@@ -67,6 +68,50 @@ for i, f in enumerate(IG_FILES):
         "id": "IG%d" % (i + 1), "author": "Игорек", "group": "igorek",
         "isWhitelist": f["isWhitelist"], "url": IG_BASE + f["file"],
     })
+
+# ------------------------------------------------------------
+# Новые русскоязычные источники (белые списки и РФ-пул).
+# Для них используется обычный браузерный User-Agent (нужен GitLab/GitHub).
+# ------------------------------------------------------------
+MOZILLA_UA = "Mozilla/5.0"
+KORT_BASE = "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/"
+KORT_SNI_FILES = ["vless.txt", "trojan.txt", "ss.txt", "hy2.txt", "hysteria2.txt"]
+KORT_CLEAN_FILES = ["vless.txt", "vmess.txt", "trojan.txt", "ss.txt", "hy2.txt", "hysteria2.txt", "hysteria.txt", "tuic.txt"]
+HIDA_BASE = "https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/"
+
+SOURCES.append({
+    "id": "ZW1", "author": "zieng2", "group": "zieng2", "isWhitelist": True, "ua": MOZILLA_UA,
+    "url": "https://gitlab.com/zieng2/wl/-/raw/main/vless_universal.txt",
+    "fallbacks": ["https://raw.githubusercontent.com/zieng2/wl/main/vless_universal.txt"],
+})
+for i, f in enumerate(KORT_SNI_FILES):
+    SOURCES.append({
+        "id": "KS%d" % (i + 1), "author": "kort0881 (RU-SNI)", "group": "kort0881_sni",
+        "isWhitelist": True, "ua": MOZILLA_UA, "url": KORT_BASE + "ru-sni/" + f,
+    })
+SOURCES.append({
+    "id": "BW1", "author": "ByeWhiteLists", "group": "byewhitelists", "isWhitelist": True, "ua": MOZILLA_UA,
+    "url": "https://raw.githubusercontent.com/ByeWhiteLists/ByeWhiteLists2/main/ByeWhiteLists2.txt",
+})
+for i, f in enumerate(["26.1.txt", "26.2.txt"]):
+    SOURCES.append({
+        "id": "HD%d" % (i + 1), "author": "Hidashimora", "group": "hidashimora", "isWhitelist": True,
+        "ua": MOZILLA_UA, "url": HIDA_BASE + f,
+    })
+for i, f in enumerate(KORT_CLEAN_FILES):
+    SOURCES.append({
+        "id": "KC%d" % (i + 1), "author": "kort0881 (Clean)", "group": "kort0881_clean",
+        "isWhitelist": False, "ua": MOZILLA_UA, "url": KORT_BASE + "clean/" + f,
+    })
+
+# Подписи авторов для групп, которых нет в HiddifyCode/Игорек
+GROUP_LABELS = {
+    "zieng2": "zieng2",
+    "kort0881_sni": "kort0881 (RU-SNI)",
+    "kort0881_clean": "kort0881 (Clean)",
+    "byewhitelists": "ByeWhiteLists",
+    "hidashimora": "Hidashimora",
+}
 
 USER_AGENT = "HiddifyNext/2.5.7 (android) like ClashMeta v2ray sing-box"
 SOURCE_TIMEOUT = 3.5
@@ -127,6 +172,8 @@ RU_DIRECT_DOMAINS = [
 RU_DIRECT_IPS = ["geoip:ru", "geoip:private"]
 
 PROFILES = [
+    {"key": "wlru", "remarks": "[0] 🇷🇺 Автовыбор: Белый список РФ (Все авторы)", "prefix": "wlru_",
+     "pool": lambda n: n["whitelist"], "strategy": {"type": "leastPing"}, "catchAll": True},
     {"key": "hc", "remarks": "[1] Авто⚡ HiddifyCode", "prefix": "proxy-",
      "pool": lambda n: "hiddifycode" in n["groups"], "strategy": {"type": "leastPing"}, "catchAll": True},
     {"key": "ig", "remarks": "[2] Авто⚡ Игорек", "prefix": "proxy-",
@@ -355,29 +402,21 @@ def parse_body(text, depth=0):
         return "не base64", []
 
 
-def fetch_source(source):
+def _attempt(source, url, ua):
     info = {"source": source, "host": "?", "status": "-", "chars": 0,
             "format": "-", "uris": [], "added": 0, "error": ""}
     try:
-        info["host"] = urllib.parse.urlparse(source["url"]).hostname
-    except Exception:
-        info["error"] = "некорректный URL"
-        return info
-
-    try:
-        req = urllib.request.Request(source["url"], headers={
-            "User-Agent": USER_AGENT, "Accept": "*/*"})
+        info["host"] = urllib.parse.urlparse(url).hostname or "?"
+        req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
         with urllib.request.urlopen(req, timeout=SOURCE_TIMEOUT) as resp:
             info["status"] = str(resp.status)
             text = resp.read().decode("utf-8", errors="replace")
         info["chars"] = len(text)
-        parsed = parse_body(text)
-        info["format"] = parsed[0]
-        info["uris"] = parsed[1]
+        info["format"], info["uris"] = parse_body(text)
     except urllib.error.HTTPError as e:
         info["status"] = str(e.code)
         info["error"] = "HTTP %d" % e.code
-    except (socket.timeout, urllib.error.URLError) as e:
+    except (socket.timeout, urllib.error.URLError):
         info["status"] = "TIMEOUT"
         info["error"] = "таймаут %.1f с" % SOURCE_TIMEOUT
     except Exception as e:
@@ -385,6 +424,23 @@ def fetch_source(source):
             info["status"] = "ERR"
         info["error"] = sanitize(getattr(e, "message", e))
     return info
+
+
+def fetch_source(source):
+    """Пробует основной URL, затем fallbacks; первый вариант с узлами побеждает."""
+    ua = source.get("ua", USER_AGENT)
+    info = None
+    for url in [source["url"]] + source.get("fallbacks", []):
+        info = _attempt(source, url, ua)
+        if info["uris"]:
+            break
+    return info
+
+
+def fetch_all(sources):
+    # Параллельная загрузка, порядок результатов сохраняется
+    with ThreadPoolExecutor(max_workers=15) as ex:
+        return list(ex.map(fetch_source, sources))
 
 
 # ============================================================
@@ -426,6 +482,9 @@ def author_label(n):
         parts.append("HiddifyCode")
     if "igorek" in n["groups"]:
         parts.append("Игорек (Белый список)" if n["whitelist"] else "Игорек")
+    for g, label in GROUP_LABELS.items():
+        if g in n["groups"]:
+            parts.append(label)
     return " + ".join(parts)
 
 
@@ -823,7 +882,7 @@ def build_json_response(nodes, results, geo_stats):
 
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
-    results = [fetch_source(s) for s in SOURCES]
+    results = fetch_all(SOURCES)
     nodes = collect_nodes(results)
 
     geo = {"countries": {}, "info": {"ipv4": 0, "cached": 0, "sent": 0, "ok": False, "domains": 0, "left": 0}}
