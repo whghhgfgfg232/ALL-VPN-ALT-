@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://whghhgfgfg232.github.io/ALL-VPN-ALT-/sitemap.xml

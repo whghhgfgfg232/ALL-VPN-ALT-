@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статистика серверов и источников · ALL-VPN-ALT</title>
+<meta name="description" content="Статистика ALL-VPN-ALT: число уникальных записей, распределение по протоколам, странам и источникам, история снимков.">
+<link rel="canonical" href="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/stats.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALL-VPN-ALT">
+<meta property="og:title" content="Статистика серверов и источников · ALL-VPN-ALT">
+<meta property="og:description" content="Статистика ALL-VPN-ALT: число уникальных записей, распределение по протоколам, странам и источникам, история снимков.">
+<meta property="og:url" content="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/stats.html">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="stylesheet" href="assets/style.css">
+<script>(function(){try{var t=localStorage.getItem("av-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+</head>
+<body data-page="stats.html">
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>ALL-VPN-ALT</a>
+    <nav class="menu" id="mainNav" aria-label="Основная навигация">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navList">Меню</button>
+      <ul id="navList"><li><a href="start.html">Помощник</a></li><li><a href="catalog.html">Каталог</a></li><li><a href="stats.html">Статистика</a></li><li><a href="history.html">История</a></li><li><a href="sources.html">Источники</a></li><li><a href="glossary.html">Словарь</a></li><li><a href="vpn.html">Что такое VPN</a></li><li><a href="help.html">Помощь</a></li><li><a href="security.html">Безопасность</a></li></ul>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Переключить тему">☾</button>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+<p class="eyebrow">Аналитика</p>
+<h1>Статистика</h1>
+<p class="lead">Все цифры берутся из <code>stats.json</code> и <code>stats_history.json</code> этого репозитория. Значений, которых нет в файлах, здесь не будет.</p>
+<p class="pill" style="margin:10px 0">Обновлено: <b id="updated">загрузка…</b></p>
+
+<div class="grid" id="kpis" style="margin:18px 0"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+
+<section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+  <div class="card" data-reveal><h2 style="font-size:1.3rem">Протоколы</h2><div id="protoBars"></div></div>
+  <div class="card" data-reveal><h2 style="font-size:1.3rem">Страны (по GeoIP)</h2><p class="muted" style="margin-top:0">Показаны 12 крупнейших стран; «Неизвестно» — страна не определена.</p><div id="countryBars"></div></div>
+  <div class="card" data-reveal><h2 style="font-size:1.3rem">Доля записей по авторам</h2><p class="muted" style="margin-top:0">Одна запись может принадлежать нескольким авторам, поэтому доли не дают в сумме 100%.</p><div id="authorBars"></div></div>
+  <div class="card" data-reveal><h2 style="font-size:1.3rem">Категории</h2><div id="catBars"></div></div>
+</section>
+
+<section class="card" data-reveal style="margin-top:20px" aria-labelledby="histH">
+  <h2 id="histH" style="font-size:1.3rem">История: число уникальных записей</h2>
+  <div id="history"><p class="loading">Загрузка истории…</p></div>
+</section>
+
+<section style="margin-top:24px" data-reveal aria-labelledby="detH">
+  <h2 id="detH" style="font-size:1.3rem">Подробности</h2>
+  <details class="faq"><summary>Размеры файлов</summary><div class="body"><div id="sizes"></div></div></details>
+  <details class="faq"><summary>Источники: результат последнего запуска</summary><div class="body"><div class="table-wrap stack" id="srcTable"></div></div></details>
+  <details class="faq"><summary>Географическая статистика: что она значит</summary><div class="body"><p>Страна относится к адресу IP сервера по базе GeoIP. Это показывает, где зарегистрирован адрес, а не обязательно где физически стоит сервер. Записи с неизвестной страной считаются отдельно.</p></div></details>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <ul>
+      <li><a href="index.html">Главная</a></li>
+      <li><a href="start.html">Помощник</a></li>
+      <li><a href="catalog.html">Каталог</a></li>
+      <li><a href="stats.html">Статистика</a></li>
+      <li><a href="history.html">История</a></li>
+      <li><a href="sources.html">Источники</a></li>
+      <li><a href="help.html">Центр помощи</a></li>
+      <li><a href="security.html">Безопасность</a></li>
+      <li><a href="parents.html">Для родителей</a></li>
+      <li><a href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-" rel="noopener">GitHub</a></li>
+    </ul>
+    <p>Лицензия: MIT. Подписки собираются автоматически из публичных источников. Наличие записи в каталоге не означает, что сервер работает. Сайт не использует рекламу, счётчики и сторонние скрипты. Хостинг GitHub Pages может вести собственные технические журналы.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/app.js" defer></script>
+<script src="assets/js/pages/stats.js" defer></script>
+</body>
+</html>

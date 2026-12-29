@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Словарь: VPN, IP, DNS, подписка и другие термины · ALL-VPN-ALT</title>
+<meta name="description" content="Простые и технические объяснения терминов VPN: IP, DNS, сервер, протокол, конфигурация, подписка, геолокация, шифрование.">
+<link rel="canonical" href="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/glossary.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALL-VPN-ALT">
+<meta property="og:title" content="Словарь: VPN, IP, DNS, подписка и другие термины · ALL-VPN-ALT">
+<meta property="og:description" content="Простые и технические объяснения терминов VPN: IP, DNS, сервер, протокол, конфигурация, подписка, геолокация, шифрование.">
+<meta property="og:url" content="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/glossary.html">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="stylesheet" href="assets/style.css">
+<script>(function(){try{var t=localStorage.getItem("av-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+</head>
+<body data-page="glossary.html">
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>ALL-VPN-ALT</a>
+    <nav class="menu" id="mainNav" aria-label="Основная навигация">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navList">Меню</button>
+      <ul id="navList"><li><a href="start.html">Помощник</a></li><li><a href="catalog.html">Каталог</a></li><li><a href="stats.html">Статистика</a></li><li><a href="history.html">История</a></li><li><a href="sources.html">Источники</a></li><li><a href="glossary.html">Словарь</a></li><li><a href="vpn.html">Что такое VPN</a></li><li><a href="help.html">Помощь</a></li><li><a href="security.html">Безопасность</a></li></ul>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Переключить тему">☾</button>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+<p class="eyebrow">Словарь</p>
+<h1>Словарь терминов</h1>
+<p class="lead">У каждого слова два объяснения: короткое — для начала, и техническое — если вы хотите разобраться глубже.</p>
+<div class="field" style="max-width:520px"><label for="termSearch">Поиск по словам</label><input type="search" id="termSearch" placeholder="Например: подписка" autocomplete="off"></div>
+<p class="muted" id="termCount" aria-live="polite"></p>
+<div class="grid" id="terms" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
+<article class="card term" id="vpn" data-term="vpn" data-reveal>
+  <h2 style="font-size:1.4rem">VPN</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Виртуальная частная сеть. Устройство создаёт защищённый канал до сервера в другой точке сети, и весь трафик идёт через него.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Туннель с шифрованием между клиентом и VPN-сервером. Клиент инкапсулирует IP-пакеты в зашифрованный транспорт; сервер выполняет NAT/маршрутизацию в публичную сеть.</p></div></details>
+</article><article class="card term" id="ip" data-term="ip-адрес" data-reveal>
+  <h2 style="font-size:1.4rem">IP-адрес</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Номер вашего устройства в интернете, похожий на адрес дома. По нему сайты понимают, куда отправить ответ.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Сетевой адрес уровня L3 (IPv4 или IPv6). Используется для маршрутизации; по нему можно примерно определить страну и провайдера.</p></div></details>
+</article><article class="card term" id="dns" data-term="dns" data-reveal>
+  <h2 style="font-size:1.4rem">DNS</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Служба, которая переводит понятное имя сайта, например «example.com», в числовой адрес, который понимает сеть.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Система доменных имён: распределённая база записей (A, AAAA, CNAME и др.) с иерархической делегацией зон. Запросы DNS могут идти через провайдера или через туннель.</p></div></details>
+</article><article class="card term" id="server" data-term="сервер" data-reveal>
+  <h2 style="font-size:1.4rem">Сервер</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Компьютер в интернете, через который проходит ваш трафик. У VPN-сервера есть адрес и страна.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Удалённый узел (обычно VPS), на котором запущен серверный компонент протокола. Характеризуется адресом, портом, страной размещения и параметрами шифрования.</p></div></details>
+</article><article class="card term" id="protocol" data-term="протокол" data-reveal>
+  <h2 style="font-size:1.4rem">Протокол</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Правила, по которым устройство и сервер общаются. Как язык, на котором договорились обе стороны.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Спецификация обмена: VLESS, VMess, Trojan, Shadowsocks, Hysteria2 и др. Различаются шифрованием, маскировкой трафика и накладными расходами.</p></div></details>
+</article><article class="card term" id="config" data-term="конфигурация" data-reveal>
+  <h2 style="font-size:1.4rem">Конфигурация</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Набор настроек для одного сервера: адрес, пароль или ключ, тип защиты. Обычно записан в одной строке.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Параметры подключения: хост, порт, идентификатор пользователя, транспорт (tcp, ws, grpc), TLS/Reality, SNI, fingerprint. Часто передаётся в виде URI-схемы.</p></div></details>
+</article><article class="card term" id="subscription" data-term="подписка" data-reveal>
+  <h2 style="font-size:1.4rem">Подписка</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Ссылка, по которой приложение скачивает сразу много серверов и обновляет их список.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>HTTP(S)-адрес, отдающий список URI (base64 или plain text) с заголовками вроде profile-update-interval. Клиент периодически переспрашивает ссылку.</p></div></details>
+</article><article class="card term" id="geo" data-term="геолокация" data-reveal>
+  <h2 style="font-size:1.4rem">Геолокация</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Определение, в какой стране находится устройство или сервер. Обычно по адресу IP.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>GeoIP-поиск по базам соответствия IP и стран. Точность ограничена: адрес может быть зарегистрирован в одной стране, а физически находиться в другой.</p></div></details>
+</article><article class="card term" id="crypto" data-term="шифрование" data-reveal>
+  <h2 style="font-size:1.4rem">Шифрование</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Превращение данных в набор, который без специального ключа невозможно прочитать. Так никто по пути не видит содержимое.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Симметричное (AES, ChaCha20) и асимметричное (ECDH, RSA) шифрование, TLS-рукопожатие. Шифрует содержимое, но не скрывает сам факт соединения и адреса сервера.</p></div></details>
+</article><article class="card term" id="whitelist" data-term="белый список" data-reveal>
+  <h2 style="font-size:1.4rem">Белый список</h2>
+  <p><span class="tag ok">Простыми словами</span></p>
+  <p>Список серверов и адресов, которые отобраны по отдельным признакам. Это не гарантия работы.</p>
+  <details class="faq" style="margin-top:10px"><summary>Технически</summary><div class="body"><p>Категория записей в проекте: узлы из источников, помеченных как белый список (категория в sub_wl.txt). Признак определяется источником, а не проверкой работоспособности.</p></div></details>
+</article>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <ul>
+      <li><a href="index.html">Главная</a></li>
+      <li><a href="start.html">Помощник</a></li>
+      <li><a href="catalog.html">Каталог</a></li>
+      <li><a href="stats.html">Статистика</a></li>
+      <li><a href="history.html">История</a></li>
+      <li><a href="sources.html">Источники</a></li>
+      <li><a href="help.html">Центр помощи</a></li>
+      <li><a href="security.html">Безопасность</a></li>
+      <li><a href="parents.html">Для родителей</a></li>
+      <li><a href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-" rel="noopener">GitHub</a></li>
+    </ul>
+    <p>Лицензия: MIT. Подписки собираются автоматически из публичных источников. Наличие записи в каталоге не означает, что сервер работает. Сайт не использует рекламу, счётчики и сторонние скрипты. Хостинг GitHub Pages может вести собственные технические журналы.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/app.js" defer></script>
+<script src="assets/js/pages/glossary.js" defer></script>
+</body>
+</html>
