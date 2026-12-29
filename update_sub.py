@@ -985,6 +985,41 @@ def build_json_response(nodes, results, geo_stats):
 
 
 # ============================================================
+# История снимков: stats_history.json (накапливается между запусками)
+HISTORY_FILE = "stats_history.json"
+HISTORY_MAX = 2000
+
+
+def append_history(path, st):
+    """Добавляет реальный снимок текущей статистики. Старые записи не меняются."""
+    entries = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            loaded = json.load(f)
+        if isinstance(loaded, list):
+            entries = loaded
+    except (OSError, ValueError):
+        pass
+    entries.append({
+        "utc": st["updated_utc"],
+        "msk": st["updated_msk"],
+        "unique_nodes": st["unique_nodes"],
+        "whitelist_nodes": st["whitelist_nodes"],
+        "regular_nodes": st["regular_nodes"],
+        "in_subscription": st["in_subscription"],
+        "protocols": st["protocols"],
+        "countries_top": st["countries"][:10],
+        "sources_total": len(st["sources"]),
+        "sources_http_ok": sum(1 for x in st["sources"] if str(x["http_status"]) == "200"),
+    })
+    entries = entries[-HISTORY_MAX:]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(entries, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    return len(entries)
+
+
+# ============================================================
 # Статистика: stats.json (для сайта) и servers_log.txt (читаемый отчёт)
 # ============================================================
 
@@ -1185,6 +1220,7 @@ def main():
         f.write("\n")
     with open(os.path.join(root, "servers_log.txt"), "w", encoding="utf-8") as f:
         f.write(render_log(stats))
+    history_len = append_history(os.path.join(root, HISTORY_FILE), stats)
 
     save_geo_cache(os.path.join(root, GEO_CACHE_FILE))
 
@@ -1197,6 +1233,7 @@ def main():
     print("Профили Xray: %d/%d (%s)" % (len(profiles), len(PROFILES), ";".join(counts)))
     for line in diag_lines(results):
         print(line)
+    print("История: %s, снимков %d" % (HISTORY_FILE, history_len))
     print("Файлы записаны: sub.txt, sub_b64.txt, sub_wl.txt, config.json, stats.json, servers_log.txt, geo_cache.json")
 
 

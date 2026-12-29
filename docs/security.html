@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Безопасность и прозрачность · ALL-VPN-ALT</title>
+<meta name="description" content="Откуда берутся данные ALL-VPN-ALT, как они обрабатываются, что значит географическая статистика и какие риски есть у неизвестных сервисов.">
+<link rel="canonical" href="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/security.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALL-VPN-ALT">
+<meta property="og:title" content="Безопасность и прозрачность · ALL-VPN-ALT">
+<meta property="og:description" content="Откуда берутся данные ALL-VPN-ALT, как они обрабатываются, что значит географическая статистика и какие риски есть у неизвестных сервисов.">
+<meta property="og:url" content="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/security.html">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="stylesheet" href="assets/style.css">
+<script>(function(){try{var t=localStorage.getItem("av-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+</head>
+<body data-page="security.html">
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>ALL-VPN-ALT</a>
+    <nav class="menu" id="mainNav" aria-label="Основная навигация">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navList">Меню</button>
+      <ul id="navList"><li><a href="start.html">Помощник</a></li><li><a href="catalog.html">Каталог</a></li><li><a href="stats.html">Статистика</a></li><li><a href="history.html">История</a></li><li><a href="sources.html">Источники</a></li><li><a href="glossary.html">Словарь</a></li><li><a href="vpn.html">Что такое VPN</a></li><li><a href="help.html">Помощь</a></li><li><a href="security.html">Безопасность</a></li></ul>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Переключить тему">☾</button>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+<p class="eyebrow">Прозрачность</p>
+<h1>Безопасность и прозрачность</h1>
+<p class="lead">Здесь написано, что мы делаем с данными, что они означают и чего не гарантируют. Никаких сертификатов доверия и рейтингов у нас нет.</p>
+
+<section data-reveal><h2>Откуда поступают данные</h2>
+  <p>Записи берутся из публичных списков, которые публикуют другие авторы: см. страницу <a href="sources.html">«Источники»</a>. Проект скачивает списки, объединяет их, удаляет дубликаты и пропускает строки, которые не удаётся разобрать.</p></section>
+
+<section data-reveal><h2>Как происходит обработка</h2>
+  <ol class="card" style="padding-left:40px">
+    <li>Скрипт <code>update_sub.py</code> скачивает списки по адресам из своего кода.</li>
+    <li>Строки объединяются, дубликаты удаляются, некорректные отбрасываются.</li>
+    <li>Определяется страна по адресу IP через GeoIP-сервис ip-api.com. Домены сначала переводятся в адреса.</li>
+    <li>Результат записывается в файлы репозитория: подписки, <code>config.json</code>, <code>stats.json</code>, журналы.</li>
+  </ol>
+  <p class="muted">Код обработки открыт и лежит в том же репозитории.</p></section>
+
+<section data-reveal><h2>Что означает географическая статистика</h2>
+  <div class="card"><ul>
+    <li><b>«Реал»</b> — страна, которую вернула база GeoIP по адресу IP. Это где зарегистрирован адрес, а не обязательно точное место сервера.</li>
+    <li><b>«Заявл»</b> — страна, которая указана в названии записи. Её мог написать автор списка, и она может не совпадать с реальной.</li>
+    <li>Если страна не определена, она отмечена как «Неизвестно», а не угадывается.</li>
+  </ul></div></section>
+
+<section data-reveal><h2>Почему наличие записи не гарантирует работоспособность</h2>
+  <p>Списки публичные и меняются часто. Сервер может быть выключен, заблокирован, переполнен или принадлежать кому-то, кому вы не доверяете. Проект не проверяет работоспособность каждого сервера, поэтому статус проверки показан как «неизвестно».</p></section>
+
+<section data-reveal><h2>Риски использования неизвестных сервисов</h2>
+  <div class="card"><ul>
+    <li>Сервер, через который идёт трафик, может видеть адреса сайтов, на которые вы заходите.</li>
+    <li>Неизвестный владелец сервера теоретически может вести журналы подключений.</li>
+    <li>Ссылки и приложения из случайных мест могут содержать вредоносное ПО. Ставьте только с официальных страниц.</li>
+    <li>Не вводите пароли от банков и госуслуг через неизвестные сервисы без крайней необходимости.</li>
+  </ul></div></section>
+
+<section data-reveal><h2>Персональные данные</h2>
+  <p>Сайт не собирает персональные данные, не использует рекламу, счётчики и сторонние скрипты. Тема оформления и прогресс помощника хранятся только в вашем браузере (localStorage). Хостинг GitHub Pages может вести собственные технические журналы — это политика GitHub.</p></section>
+
+<section class="card" data-reveal style="margin-top:24px"><h3>Сообщить о проблеме</h3><p>Не публикуйте ссылки-подписки, пароли и ключи.</p><p><a class="btn" href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-/issues/new" rel="noopener">Открыть GitHub Issues</a></p></section>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <ul>
+      <li><a href="index.html">Главная</a></li>
+      <li><a href="start.html">Помощник</a></li>
+      <li><a href="catalog.html">Каталог</a></li>
+      <li><a href="stats.html">Статистика</a></li>
+      <li><a href="history.html">История</a></li>
+      <li><a href="sources.html">Источники</a></li>
+      <li><a href="help.html">Центр помощи</a></li>
+      <li><a href="security.html">Безопасность</a></li>
+      <li><a href="parents.html">Для родителей</a></li>
+      <li><a href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-" rel="noopener">GitHub</a></li>
+    </ul>
+    <p>Лицензия: MIT. Подписки собираются автоматически из публичных источников. Наличие записи в каталоге не означает, что сервер работает. Сайт не использует рекламу, счётчики и сторонние скрипты. Хостинг GitHub Pages может вести собственные технические журналы.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/app.js" defer></script>
+</body>
+</html>
