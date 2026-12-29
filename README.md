@@ -23,7 +23,7 @@
 | **sub_b64.txt** | Та же подписка в Base64 | [raw](https://raw.githubusercontent.com/whghhgfgfg232/ALL-VPN-ALT-/main/sub_b64.txt) |
 | **config.json** | JSON-профили автовыбора Xray (для Happ / INCY) | [raw](https://raw.githubusercontent.com/whghhgfgfg232/ALL-VPN-ALT-/main/config.json) |
 
-Подробные инструкции для каждого клиента, QR-коды и мини-игры: **[сайт проекта](https://whghhgfgfg232.github.io/ALL-VPN-ALT-/)**.
+Пошаговый помощник для новичков, технический каталог, статистика и история обновлений: **[сайт проекта](https://whghhgfgfg232.github.io/ALL-VPN-ALT-/)**.
 
 ---
 
@@ -91,7 +91,8 @@
 | `config.json` | Профили автовыбора Xray |
 | `stats.json`, `servers_log.txt` | Статистика и отчёт |
 | `geo_cache.json` | Кэш стран IP между запусками |
-| `docs/index.html` | Сайт проекта (GitHub Pages), один файл без внешних зависимостей |
+| `docs/` | Сайт проекта (GitHub Pages): страницы HTML, `assets/`, `sitemap.xml`, `robots.txt` |
+| `tools/build_site.py` | Генератор HTML-страниц сайта (стандартная библиотека Python) |
 | `.github/workflows/update.yml` | Расписание запуска (каждые 2 часа и вручную) |
 
 ---
@@ -102,7 +103,7 @@
 python3 update_sub.py
 ```
 
-Скрипт запишет все файлы в корень репозитория. Для просмотра сайта локально откройте `docs/index.html` в браузере: статистика подгрузится из `../stats.json`, если он есть рядом.
+Скрипт запишет все файлы в корень репозитория. Для просмотра сайта откройте `docs/index.html` в браузере. Данные сайт читает из raw-ссылок GitHub, поэтому нужен интернет. Страницы сайта пересобираются командой `python3 tools/build_site.py`.
 
 ---
 
