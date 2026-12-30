@@ -598,5 +598,65 @@
   ],
   "sources_total": 29,
   "sources_http_ok": 29
+ },
+ {
+  "utc": "2026-12-30 03:00:50 UTC",
+  "msk": "2026-12-30 06:00:50 МСК",
+  "unique_nodes": 12860,
+  "whitelist_nodes": 2863,
+  "regular_nodes": 9997,
+  "in_subscription": 6366,
+  "protocols": {
+   "VLESS": 9104,
+   "VMess": 334,
+   "Trojan": 630,
+   "Hysteria2": 322,
+   "SS": 2465,
+   "Другие": 5
+  },
+  "countries_top": [
+   {
+    "code": "US",
+    "count": 4062
+   },
+   {
+    "code": "DE",
+    "count": 1446
+   },
+   {
+    "code": "RU",
+    "count": 1119
+   },
+   {
+    "code": "NL",
+    "count": 875
+   },
+   {
+    "code": "GB",
+    "count": 757
+   },
+   {
+    "code": "FR",
+    "count": 648
+   },
+   {
+    "code": "IR",
+    "count": 431
+   },
+   {
+    "code": "SE",
+    "count": 346
+   },
+   {
+    "code": "PL",
+    "count": 287
+   },
+   {
+    "code": "CA",
+    "count": 285
+   }
+  ],
+  "sources_total": 29,
+  "sources_http_ok": 29
  }
 ]
