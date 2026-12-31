@@ -34,6 +34,8 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
   applyTheme(currentTheme());
+  AV.applyTheme = applyTheme;
+  AV.savedTheme = function () { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(currentTheme());
     var b = AV.$("themeBtn");

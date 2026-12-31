@@ -200,3 +200,16 @@ footer.site-footer ul{display:flex; flex-wrap:wrap; gap:6px 18px; list-style:non
   .card{padding:16px}
   .hero-card{padding:20px}
 }
+
+/* ---------- Новогодние пасхалки 2027 (включаются только в окне 31.12–01.01 по Москве) ---------- */
+.ny-banner{display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; padding:10px 16px; background:linear-gradient(90deg,#8b1e3f,#1d6b4f); color:#fff; font-weight:600; text-align:center}
+.ny-banner .btn{min-height:44px; min-width:44px; background:rgba(255,255,255,.14); color:#fff; border-color:rgba(255,255,255,.5)}
+.ny-text{font-variant-numeric:tabular-nums}
+.ny-on .brand i{background:linear-gradient(135deg,#ff6b6b,#3ddc97)}
+.ny-snow{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:40}
+.ny-flake{position:absolute; top:-30px; color:#e9f6ff; opacity:.85; animation:ny-fall linear 1 forwards}
+@keyframes ny-fall{from{transform:translateY(0)} to{transform:translateY(110vh) translateX(18px)}}
+.egg-modal{position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:16px; z-index:90}
+.egg-box{background:var(--surface); border:1px solid var(--accent); border-radius:var(--radius); padding:22px; max-width:440px; width:100%; box-shadow:var(--shadow)}
+.gg-label{position:fixed; left:12px; bottom:12px; background:var(--surface-2); border:1px solid var(--ok); color:var(--text); padding:10px 14px; border-radius:12px; font-weight:800; letter-spacing:.08em; z-index:85}
+@media (prefers-reduced-motion:reduce){ .ny-flake{display:none} .ny-snow{display:none} }

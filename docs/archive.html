@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Архив: страны, удалённые записи и очистка подписки · ALL-VPN-ALT</title>
+<meta name="description" content="Архив ALL-VPN-ALT: история появления и исчезновения стран, удалённые записи с причинами, журнал очистки подписки и экспорт JSON.">
+<link rel="canonical" href="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/archive.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALL-VPN-ALT">
+<meta property="og:title" content="Архив: страны, удалённые записи и очистка подписки · ALL-VPN-ALT">
+<meta property="og:description" content="Архив ALL-VPN-ALT: история появления и исчезновения стран, удалённые записи с причинами, журнал очистки подписки и экспорт JSON.">
+<meta property="og:url" content="https://whghhgfgfg232.github.io/ALL-VPN-ALT-/archive.html">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="stylesheet" href="assets/style.css">
+<script>(function(){try{var t=localStorage.getItem("av-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+</head>
+<body data-page="archive.html">
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>ALL-VPN-ALT</a>
+    <nav class="menu" id="mainNav" aria-label="Основная навигация">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navList">Меню</button>
+      <ul id="navList"><li><a href="start.html">Помощник</a></li><li><a href="catalog.html">Каталог</a></li><li><a href="stats.html">Статистика</a></li><li><a href="history.html">История</a></li><li><a href="archive.html">Архив</a></li><li><a href="sources.html">Источники</a></li><li><a href="glossary.html">Словарь</a></li><li><a href="vpn.html">Что такое VPN</a></li><li><a href="help.html">Помощь</a></li><li><a href="security.html">Безопасность</a></li></ul>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Переключить тему">☾</button>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+<p class="eyebrow">Архив</p>
+<h1>Архив записей и стран</h1>
+<p class="lead">Здесь видно, какие страны появлялись и исчезали, какие записи пропали из подписки и почему, и когда срабатывала очистка при лимите размера. Всё берётся из файлов репозитория.</p>
+
+<div class="note warn-box" role="note"><b>Важно.</b> Исчезновение записи из подписки — это не доказанное отключение сервера. Причина «случайная очистка» означает, что запись есть у источника, но не вошла в ограниченный бюджет подписки.</div>
+
+<section id="egg3" class="card" hidden style="margin:18px 0"></section>
+
+<nav class="row" aria-label="Разделы архива" style="margin:18px 0">
+  <a class="btn" href="#countries">Страны</a>
+  <a class="btn" href="#removed">Удалённые серверы</a>
+  <a class="btn" href="#cleanup">Очистка подписки</a>
+  <a class="btn" href="#export">Скачать архив</a>
+</nav>
+
+<section id="countries" aria-labelledby="countriesH" data-reveal style="margin-top:20px">
+  <h2 id="countriesH">Страны</h2>
+  <p class="muted">Страна считается по GeoIP. Записи без определённой страны собраны в категорию «Unknown», а не угадываются.</p>
+  <div class="grid" id="countKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+
+  <h3 style="margin-top:22px">Активные страны</h3>
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Страна</th><th scope="col">Записей сейчас</th><th scope="col">Первое наблюдение</th><th scope="col">Последнее наблюдение</th><th scope="col">Запусков с присутствием</th><th scope="col">Возвратов</th></tr></thead><tbody id="activeList"><tr><td colspan="6" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="activePager" aria-label="Страницы: активные страны"></nav>
+
+  <h3 style="margin-top:22px">Исчезнувшие страны</h3>
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Страна</th><th scope="col">Записей сейчас</th><th scope="col">Первое наблюдение</th><th scope="col">Последнее наблюдение</th><th scope="col">Запусков с присутствием</th><th scope="col">Возвратов</th></tr></thead><tbody id="removedList"><tr><td colspan="6" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="removedPager" aria-label="Страницы: исчезнувшие страны"></nav>
+
+  <h3 style="margin-top:22px">Вернувшиеся страны</h3>
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Страна</th><th scope="col">Записей сейчас</th><th scope="col">Первое наблюдение</th><th scope="col">Последнее наблюдение</th><th scope="col">Запусков с присутствием</th><th scope="col">Возвратов</th></tr></thead><tbody id="returnedList"><tr><td colspan="6" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="returnedPager" aria-label="Страницы: вернувшиеся страны"></nav>
+
+  <h3 style="margin-top:22px">График записей по стране</h3>
+  <div class="field" style="max-width:420px"><label for="chartCountry">Страна</label><select id="chartCountry"></select></div>
+  <div class="card" id="chartBox" style="margin-top:12px"><p class="loading">Загрузка…</p></div>
+
+  <h3 style="margin-top:22px">История появления и исчезновения</h3>
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Время</th><th scope="col">Страна</th><th scope="col">Событие</th><th scope="col">Записей</th></tr></thead><tbody id="eventsList"><tr><td colspan="4" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="eventsPager" aria-label="Страницы: события стран"></nav>
+</section>
+
+<section id="removed" aria-labelledby="removedH" data-reveal style="margin-top:34px">
+  <h2 id="removedH">Удалённые серверы</h2>
+  <p class="muted">Записи, которые были в подписке и пропали при следующем запуске. Адрес хранится как узел, без UUID, паролей и ключей; идентификатор — короткий отпечаток.</p>
+  <div class="grid" id="remKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+  <p class="note" id="remNote" style="margin-top:12px"></p>
+
+  <div class="card" style="margin:16px 0">
+    <div class="filters">
+      <div class="field" style="grid-column:1/-1"><label for="rQ">Поиск: адрес, протокол, страна, источник или отпечаток</label><input type="search" id="rQ" autocomplete="off"></div>
+      <div class="field"><label for="rCountry">Страна</label><select id="rCountry"></select></div>
+      <div class="field"><label for="rSource">Источник</label><select id="rSource"></select></div>
+      <div class="field"><label for="rReason">Причина</label><select id="rReason"></select></div>
+      <div class="field"><label for="rFrom">Удалено с (дата)</label><input type="date" id="rFrom"></div>
+      <div class="field"><label for="rTo">Удалено по (дата)</label><input type="date" id="rTo"></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <p class="muted" id="rCount" aria-live="polite" style="margin:0"></p>
+      <button class="btn btn-ghost" type="button" id="rReset">Сбросить фильтры</button>
+    </div>
+  </div>
+
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Удалено</th><th scope="col">Страна</th><th scope="col">Источник</th><th scope="col">Протокол</th><th scope="col">Причина</th><th scope="col">Первое обнаружение</th><th scope="col">Последнее обнаружение</th><th scope="col">Вернулась</th></tr></thead><tbody id="remList"><tr><td colspan="8" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="remPager" aria-label="Страницы: удалённые серверы"></nav>
+</section>
+
+<section id="cleanup" aria-labelledby="cleanH" data-reveal style="margin-top:34px">
+  <h2 id="cleanH">Очистка подписки</h2>
+  <p class="muted">Каждый запуск сборщика: размер до и после очистки, сколько записей удалено, и срабатывало ли ограничение размера 4 МБ.</p>
+  <div class="grid" id="cleanKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+  <p class="note" id="cleanNote" style="margin-top:12px"></p>
+  <label class="row" style="gap:10px;margin:14px 0"><input type="checkbox" id="cOnly" style="width:22px;height:22px"> Показать только запуски с превышением 4 МБ</label>
+  <div class="table-wrap stack"><table><thead><tr><th scope="col">Время</th><th scope="col">Размер до</th><th scope="col">Размер после</th><th scope="col">Записей до</th><th scope="col">Записей после</th><th scope="col">Удалено при очистке</th><th scope="col">Удалено из подписки</th><th scope="col">Причина запуска</th><th scope="col">Превышение 4 МБ</th><th scope="col">Причины</th></tr></thead><tbody id="runsList"><tr><td colspan="10" class="muted">Загрузка…</td></tr></tbody></table></div>
+  <nav class="pager" id="runsPager" aria-label="Страницы: запуски очистки"></nav>
+</section>
+
+<section id="export" aria-labelledby="exportH" data-reveal style="margin-top:34px">
+  <h2 id="exportH">Скачать архив</h2>
+  <p class="muted">Файлы формируются сборщиком из реальных данных проекта. Секретов (UUID, паролей, ключей) в них нет.</p>
+  <div class="row">
+    <button class="btn btn-primary" type="button" data-export="all_vpn_archive.json">Единый архив (all_vpn_archive.json)</button>
+    <button class="btn" type="button" data-export="country_history.json">История стран</button>
+    <button class="btn" type="button" data-export="removed_servers.json">Удалённые серверы</button>
+    <button class="btn" type="button" data-export="removal_log.json">Журнал очистки</button>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <ul>
+      <li><a href="index.html">Главная</a></li>
+      <li><a href="start.html">Помощник</a></li>
+      <li><a href="catalog.html">Каталог</a></li>
+      <li><a href="stats.html">Статистика</a></li>
+      <li><a href="history.html">История</a></li>
+      <li><a href="archive.html">Архив</a></li>
+      <li><a href="sources.html">Источники</a></li>
+      <li><a href="help.html">Центр помощи</a></li>
+      <li><a href="security.html">Безопасность</a></li>
+      <li><a href="parents.html">Для родителей</a></li>
+      <li><a href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-" rel="noopener">GitHub</a></li>
+    </ul>
+    <p>Лицензия: MIT. Подписки собираются автоматически из публичных источников. Наличие записи в каталоге не означает, что сервер работает. Сайт не использует рекламу, счётчики и сторонние скрипты. Хостинг GitHub Pages может вести собственные технические журналы.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/app.js" defer></script>
+<script src="assets/js/newyear.js" defer></script>
+<script src="assets/js/pages/archive.js" defer></script>
+</body>
+</html>

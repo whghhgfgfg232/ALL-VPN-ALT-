@@ -15,6 +15,7 @@ update_sub.py — автономный порт Cloudflare Worker'а объед�
 """
 
 import base64
+import hashlib
 import json
 import os
 import random
@@ -1147,9 +1148,337 @@ def render_log(st):
 # main
 # ============================================================
 
+# ============================================================
+# Архив: история стран, удалённые записи, журнал очистки.
+# Алгоритм отбора (select_text_nodes) не меняется: модуль только читает
+# предыдущую подписку и результат отбора. Все файлы пишутся атомарно.
+# Ошибка архива не отменяет уже записанные основные файлы.
+# ============================================================
+ARCHIVE_VERSION = 1
+ARCHIVE_ALGO = "random-budget-v1"  # случайный отбор обычного пула до TEXT_BUDGET_BYTES
+CLIENT_LIMIT_BYTES = 4194304       # лимит клиента 4 МБ
+COUNTRY_HISTORY_FILE = "country_history.json"
+REMOVED_FILE = "removed_servers.json"
+REMOVAL_LOG_FILE = "removal_log.json"
+ARCHIVE_STATE_FILE = "archive_state.json"
+ALL_ARCHIVE_FILE = "all_vpn_archive.json"
+UNKNOWN_COUNTRY = "Unknown"
+MAX_REMOVED_RECORDS = 2000         # сколько последних событий хранить подробно (счётчики — всегда полные)
+MAX_REMOVAL_RUNS = 500
+MAX_COUNTRY_SNAPSHOTS = 168        # ~7 суток при почасовом запуске
+MAX_COUNTRY_EVENTS = 200
+REMOVAL_REASONS = [
+    "random_cleanup",   # случайный отбор обычного пула при превышении бюджета
+    "size_limit",       # зарезервировано: удаление по жёсткому лимиту размера (сейчас только причина запуска)
+    "duplicate",        # зарезервировано: в текущем алгоритме дубликаты до подписки не доходят
+    "source_removed",   # источник ответил, а записи в нём больше нет
+    "invalid_record",   # зарезервировано: некорректная строка в предыдущей подписке
+    "manual",           # ручное удаление: автоматически не выставляется
+    "unknown",          # причину установить нельзя (например, источник недоступен)
+]
+_FLAG_PAIR_RE = re.compile(r"Реал: ([\U0001F1E6-\U0001F1FF])([\U0001F1E6-\U0001F1FF])")
+
+
+def atomic_write_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def load_json_file(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def read_text_or_none(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def node_fingerprint(key):
+    """Безопасный отпечаток записи: SHA-256 от ключа (UUID/пароль наружу не выводятся).
+    Для vmess поле имени «ps» не учитывается, потому что оно меняется при каждом запуске."""
+    base = key
+    if key.lower().startswith("vmess://"):
+        try:
+            j = json.loads(decode_base64_utf8(key[len("vmess://"):]))
+            j.pop("ps", None)
+            base = "vmess:" + json.dumps(j, sort_keys=True, ensure_ascii=False)
+        except Exception:
+            base = key
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()[:16]
+
+
+def line_name(line):
+    if line.lower().startswith("vmess://"):
+        try:
+            return str(json.loads(decode_base64_utf8(line[len("vmess://"):])).get("ps", ""))
+        except Exception:
+            return ""
+    return split_uri(line)[1]
+
+
+def parse_sub_text(text):
+    """Записи предыдущей подписки: fingerprint -> host, protocol, country (из блока «Реал», иначе None)."""
+    members = OrderedDict()
+    if not text:
+        return members
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not any(line.lower().startswith(s) for s in TEXT_SCHEMES):
+            continue
+        key = line if line.lower().startswith("vmess://") else split_uri(line)[0]
+        host = host_of(key)
+        if not host:  # такие строки не попадают в узлы (см. collect_nodes)
+            continue
+        fp = node_fingerprint(key)
+        if fp in members:
+            continue
+        m = _FLAG_PAIR_RE.search(line_name(line))
+        cc = None
+        if m:
+            cc = "".join(chr(ord(c) - 0x1F1E6 + 65) for c in m.group(1) + m.group(2))
+        members[fp] = {"host": host, "protocol": protocol_label(key), "country": cc}
+    return members
+
+
+def update_country_history(path, ts, nodes):
+    """История стран по всем уникальным записям текущего запуска (cc из GeoIP; без GeoIP — Unknown)."""
+    counts = {}
+    for n in nodes:
+        code = n.get("cc") or UNKNOWN_COUNTRY
+        counts[code] = counts.get(code, 0) + 1
+    doc = load_json_file(path, {})
+    countries = doc.get("countries") if isinstance(doc.get("countries"), dict) else {}
+    if doc.get("last_run") == ts:
+        return doc, []  # повторный запуск с той же отметкой времени: без новых событий
+    events_now = []
+    for code, cnt in counts.items():
+        c = countries.get(code)
+        if c is None:
+            c = {"first_seen": ts, "last_seen": ts, "status": "active", "runs_present": 0,
+                 "returns": 0, "records_now": cnt, "snapshots": [], "events": []}
+            countries[code] = c
+            events_now.append((code, "appeared", cnt))
+        elif c.get("status") != "active":
+            c["returns"] = c.get("returns", 0) + 1
+            events_now.append((code, "returned", cnt))
+            c["status"] = "active"
+        c["last_seen"] = ts
+        c["runs_present"] = c.get("runs_present", 0) + 1
+        c["records_now"] = cnt
+        c["snapshots"] = (c.get("snapshots", []) + [{"timestamp": ts, "records": cnt}])[-MAX_COUNTRY_SNAPSHOTS:]
+    for code, c in countries.items():
+        if code not in counts and c.get("status") == "active":
+            c["status"] = "removed"
+            c["records_now"] = 0
+            c["snapshots"] = (c.get("snapshots", []) + [{"timestamp": ts, "records": 0}])[-MAX_COUNTRY_SNAPSHOTS:]
+            events_now.append((code, "disappeared", 0))
+    for code, typ, cnt in events_now:
+        c = countries[code]
+        c["events"] = (c.get("events", []) + [{"timestamp": ts, "type": typ, "records": cnt}])[-MAX_COUNTRY_EVENTS:]
+    doc = {
+        "version": ARCHIVE_VERSION,
+        "updated_utc": ts,
+        "last_run": ts,
+        "baseline_utc": doc.get("baseline_utc") or ts,
+        "unknown_label": UNKNOWN_COUNTRY,
+        "note": "first_seen — момент первого наблюдения архивом (с первого запуска с архивом), а не первое появление в источниках.",
+        "countries": dict(sorted(countries.items())),
+    }
+    return doc, events_now
+
+
+def run_archive(root, now, prev_text, nodes, selected, results, geo_stats, size_after):
+    ts = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    msk = (now + timedelta(seconds=MSK_OFFSET)).strftime("%Y-%m-%d %H:%M:%S МСК")
+    path = lambda name: os.path.join(root, name)
+
+    state = load_json_file(path(ARCHIVE_STATE_FILE), {})
+    old_members = state.get("members") if isinstance(state.get("members"), dict) else {}
+    # Предыдущее состояние: последняя УСПЕШНАЯ запись архива (пустой sub.txt после сбоя не сбрасывает архив).
+    # Если состояния ещё нет, берём записи из предыдущего sub.txt.
+    if old_members:
+        prev = OrderedDict((fp, {"host": m.get("host") or "", "protocol": m.get("protocol") or "Другие",
+                                 "country": m.get("country")}) for fp, m in old_members.items())
+    else:
+        prev = parse_sub_text(prev_text)
+    cand = OrderedDict()
+    for n in nodes:
+        cand.setdefault(node_fingerprint(n["key"]), n)
+    sel_fps = [node_fingerprint(n["key"]) for n in selected]
+    sel_set = set(sel_fps)
+
+    size_before = len(build_text_response(nodes, results, geo_stats).encode("utf-8"))
+    over_budget = size_before > TEXT_BUDGET_BYTES
+    ok_sources = {r["source"]["id"] for r in results if str(r.get("status")) == "200"}
+    raw_lines = sum(len(r["uris"]) for r in results)
+    if not ok_sources:
+        # Ни один источник не ответил (например, нет сети): это не удаление записей.
+        # Архив не трогаем, иначе вся подписка выглядела бы как массово удалённая.
+        return {"skipped": "нет ответов источников", "removed_now": 0, "reasons": {},
+                "size_before": 0, "over_budget": False, "country_events": 0}
+
+    # 1. Записи, которых не стало в подписке
+    reasons = {r: 0 for r in REMOVAL_REASONS}
+    new_records = []
+    for fp in prev:
+        if fp in sel_set:
+            continue
+        pm, om = prev[fp], (old_members.get(fp) or {})
+        cur = cand.get(fp)
+        if cur is not None:
+            sources = sorted(cur["sources"])
+            reason = "random_cleanup" if (over_budget and not cur["whitelist"]) else "unknown"
+            country = cur.get("cc") or om.get("country") or pm["country"]
+        else:
+            sources = list(om.get("sources") or [])
+            if sources and all(s in ok_sources for s in sources):
+                reason = "source_removed"
+            else:
+                reason = "unknown"
+            country = om.get("country") or pm["country"]
+        reasons[reason] += 1
+        new_records.append({
+            "id": fp,
+            "host": om.get("host") or pm["host"],
+            "country": country or UNKNOWN_COUNTRY,
+            "protocol": om.get("protocol") or pm["protocol"],
+            "sources": sources,
+            "first_seen": om.get("first_seen"),
+            "last_seen": om.get("last_seen"),
+            "removed_at": ts,
+            "reason": reason,
+            "returned_at": None,
+        })
+
+    removed_doc = load_json_file(path(REMOVED_FILE), {})
+    records = removed_doc.get("records") if isinstance(removed_doc.get("records"), list) else []
+    totals = removed_doc.get("reason_totals") if isinstance(removed_doc.get("reason_totals"), dict) else {}
+    events_total = removed_doc.get("events_total", 0) if isinstance(removed_doc.get("events_total"), int) else 0
+    # Вернувшиеся записи: отмечаем в архиве, событие не дублируем
+    for rec in records:
+        if rec.get("returned_at") is None and rec.get("id") in sel_set and rec.get("id") not in prev:
+            rec["returned_at"] = ts
+    existing_keys = {(r.get("id"), r.get("removed_at")) for r in records}
+    new_records = [r for r in new_records if (r["id"], r["removed_at"]) not in existing_keys]
+    for r in new_records:
+        totals[r["reason"]] = totals.get(r["reason"], 0) + 1
+    events_total += len(new_records)
+    records = (new_records + records)[:MAX_REMOVED_RECORDS]
+    removed_out = {
+        "version": ARCHIVE_VERSION,
+        "updated_utc": ts,
+        "algorithm": ARCHIVE_ALGO,
+        "events_total": events_total,
+        "reason_totals": {k: totals.get(k, 0) for k in REMOVAL_REASONS},
+        "stored": len(records),
+        "max_stored": MAX_REMOVED_RECORDS,
+        "note": "Исчезновение из подписки ≠ отключение сервера. random_cleanup — запись есть у источника, но не вошла в ограниченный бюджет.",
+        "records": records,
+    }
+
+    # 2. Журнал очистки
+    log_doc = load_json_file(path(REMOVAL_LOG_FILE), {})
+    runs = log_doc.get("runs") if isinstance(log_doc.get("runs"), list) else []
+    if not runs or runs[-1].get("utc") != ts:
+        runs.append({
+            "utc": ts,
+            "msk": msk,
+            "algorithm": ARCHIVE_ALGO,
+            "budget_bytes": TEXT_BUDGET_BYTES,
+            "client_limit_bytes": CLIENT_LIMIT_BYTES,
+            "cause": "size_limit" if over_budget else "none",
+            "limit_4mb_exceeded": size_before > CLIENT_LIMIT_BYTES,
+            "size_before_bytes": size_before,
+            "size_after_bytes": size_after,
+            "nodes_before": len(nodes),
+            "nodes_after": len(selected),
+            "cleanup_removed": len(nodes) - len(selected),
+            "subscription_removed": len(prev) - len(sel_set & set(prev)),
+            "subscription_added": len(sel_set - set(prev)),
+            "by_reason": reasons,
+            "raw_lines": raw_lines,
+            "collapsed_duplicates_or_invalid": raw_lines - len(nodes),
+        })
+    runs = runs[-MAX_REMOVAL_RUNS:]
+    log_out = {
+        "version": ARCHIVE_VERSION,
+        "updated_utc": ts,
+        "algorithm": ARCHIVE_ALGO,
+        "description": "Размер и число записей до/после очистки. cause=size_limit — превышен бюджет обычного пула, отбор случайный (записи получают причину random_cleanup).",
+        "runs": runs,
+    }
+
+    # 3. Состояние: первое появление в подписке для записей, которые сейчас в ней
+    new_members = {}
+    for n in selected:
+        fp = node_fingerprint(n["key"])
+        om = old_members.get(fp) or {}
+        new_members[fp] = {
+            "first_seen": om.get("first_seen") or ts,
+            "last_seen": ts,
+            "host": n["host"],
+            "protocol": protocol_label(n["key"]),
+            "country": n.get("cc"),
+            "sources": sorted(n["sources"]),
+        }
+    state_out = {"version": ARCHIVE_VERSION, "updated_utc": ts, "members": new_members}
+
+    countries_doc, country_events = update_country_history(path(COUNTRY_HISTORY_FILE), ts, nodes)
+
+    bundle = {
+        "format": "all-vpn-alt-archive",
+        "format_version": ARCHIVE_VERSION,
+        "created_utc": ts,
+        "algorithm": ARCHIVE_ALGO,
+        "summary": {
+            "countries_total": len(countries_doc["countries"]),
+            "countries_active": sum(1 for c in countries_doc["countries"].values() if c.get("status") == "active"),
+            "countries_removed": sum(1 for c in countries_doc["countries"].values() if c.get("status") == "removed"),
+            "removed_events_total": events_total,
+            "removed_records_stored": len(records),
+            "cleanup_runs_logged": len(runs),
+            "cleanup_limit_exceeded_runs": sum(1 for r in runs if r.get("limit_4mb_exceeded")),
+            "last_run_utc": ts,
+        },
+        "country_history": countries_doc,
+        "removed_servers": removed_out,
+        "removal_log": log_out,
+    }
+
+    # Запись: сначала состояние, потом архивы (каждый файл атомарно)
+    atomic_write_json(path(ARCHIVE_STATE_FILE), state_out)
+    atomic_write_json(path(COUNTRY_HISTORY_FILE), countries_doc)
+    atomic_write_json(path(REMOVED_FILE), removed_out)
+    atomic_write_json(path(REMOVAL_LOG_FILE), log_out)
+    atomic_write_json(path(ALL_ARCHIVE_FILE), bundle)
+
+    return {
+        "skipped": "", "removed_now": len(new_records), "reasons": reasons,
+        "country_events": len(country_events), "size_before": size_before, "over_budget": over_budget,
+    }
+
+
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
     load_geo_cache(os.path.join(root, GEO_CACHE_FILE))
+    # Предыдущая подписка нужна архиву; читаем до того, как файлы будут перезаписаны
+    prev_sub_text = read_text_or_none(os.path.join(root, "sub.txt"))
+    run_now = datetime.now(timezone.utc)
 
     results = fetch_all(SOURCES)
     nodes = collect_nodes(results)
@@ -1221,6 +1550,12 @@ def main():
     with open(os.path.join(root, "servers_log.txt"), "w", encoding="utf-8") as f:
         f.write(render_log(stats))
     history_len = append_history(os.path.join(root, HISTORY_FILE), stats)
+    archive_info = None
+    try:
+        archive_info = run_archive(root, run_now, prev_sub_text, nodes, selected, results,
+                                   geo_stats, len(text_bytes))
+    except Exception as e:
+        sys.stderr.write("АРХИВ: ошибка, основные файлы сохранены: %s\n" % sanitize(e))
 
     save_geo_cache(os.path.join(root, GEO_CACHE_FILE))
 
@@ -1234,7 +1569,16 @@ def main():
     for line in diag_lines(results):
         print(line)
     print("История: %s, снимков %d" % (HISTORY_FILE, history_len))
+    if archive_info and archive_info.get("skipped"):
+        print("Архив пропущен: %s" % archive_info["skipped"])
+    elif archive_info:
+        print("Архив: удалено из подписки %d (%s); размер до очистки %d байт, превышение 4 МБ: %s; событий стран: %d" % (
+            archive_info["removed_now"], ", ".join("%s=%d" % kv for kv in archive_info["reasons"].items() if kv[1]) or "нет",
+            archive_info["size_before"], "да" if archive_info["size_before"] > CLIENT_LIMIT_BYTES else "нет",
+            archive_info["country_events"]))
     print("Файлы записаны: sub.txt, sub_b64.txt, sub_wl.txt, config.json, stats.json, servers_log.txt, geo_cache.json")
+    if archive_info and not archive_info.get("skipped"):
+        print("Архив записан: %s, %s, %s, %s, %s" % (COUNTRY_HISTORY_FILE, REMOVED_FILE, REMOVAL_LOG_FILE, ARCHIVE_STATE_FILE, ALL_ARCHIVE_FILE))
 
 
 if __name__ == "__main__":

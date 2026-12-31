@@ -19,6 +19,7 @@ NAV = [
     ("catalog.html", "Каталог"),
     ("stats.html", "Статистика"),
     ("history.html", "История"),
+    ("archive.html", "Архив"),
     ("sources.html", "Источники"),
     ("glossary.html", "Словарь"),
     ("vpn.html", "Что такое VPN"),
@@ -80,6 +81,7 @@ def footer():
       <li><a href="catalog.html">Каталог</a></li>
       <li><a href="stats.html">Статистика</a></li>
       <li><a href="history.html">История</a></li>
+      <li><a href="archive.html">Архив</a></li>
       <li><a href="sources.html">Источники</a></li>
       <li><a href="help.html">Центр помощи</a></li>
       <li><a href="security.html">Безопасность</a></li>
@@ -97,6 +99,7 @@ def page(p):
     scripts = ['<script src="assets/js/app.js" defer></script>']
     if p.get("qr"):
         scripts.append('<script src="assets/js/qrcode.js" defer></script>')
+    scripts.append('<script src="assets/js/newyear.js" defer></script>')
     for s in p.get("js", []):
         scripts.append(f'<script src="{s}" defer></script>')
     html = head(p) + header(p) + f'<main id="main" class="wrap" tabindex="-1">\n{p["body"]}\n</main>\n' + footer()
@@ -181,6 +184,7 @@ PAGES.append(dict(
 <section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))" aria-label="Полезные разделы">
   <div class="card" data-reveal><h3>Центр помощи</h3><p>Ответы на частые вопросы и что делать при ошибках.</p><a href="help.html">Открыть центр помощи →</a></div>
   <div class="card" data-reveal><h3>Безопасность</h3><p>Откуда берутся данные и чего VPN не гарантирует.</p><a href="security.html">Читать →</a></div>
+  <div class="card" data-reveal><h3>Архив</h3><p>Какие страны появлялись и исчезали, что удалено из подписки и почему.</p><a href="archive.html">Открыть архив →</a></div>
   <div class="card" data-reveal><h3>История изменений</h3><p>Обновления данных, сайта и кода проекта.</p><a href="history.html">Смотреть историю →</a></div>
   <div class="card" data-reveal><h3>GitHub</h3><p>Исходный код, сборщик и список изменений.</p><a href="https://github.com/whghhgfgfg232/ALL-VPN-ALT-" rel="noopener">Открыть репозиторий →</a></div>
 </section>
@@ -721,6 +725,107 @@ PAGES.append(dict(
     <li>Не сообщайте пароли от банков и госуслуг неизвестным людям.</li>
     <li>Если кто-то просит установить программу «для вас» по телефону, это почти всегда мошенничество.</li>
   </ul>
+</section>
+"""))
+
+# ---------------------------------------------------------------- АРХИВ
+def _archive_table(headers, body_id):
+    ths = "".join(f'<th scope="col">{h}</th>' for h in headers)
+    return (f'<div class="table-wrap stack"><table><thead><tr>{ths}</tr></thead>'
+            f'<tbody id="{body_id}"><tr><td colspan="{len(headers)}" class="muted">Загрузка…</td></tr></tbody></table></div>')
+
+
+PAGES.append(dict(
+    file="archive.html",
+    title="Архив: страны, удалённые записи и очистка подписки",
+    desc="Архив ALL-VPN-ALT: история появления и исчезновения стран, удалённые записи с причинами, журнал очистки подписки и экспорт JSON.",
+    js=["assets/js/pages/archive.js"],
+    body="""
+<p class="eyebrow">Архив</p>
+<h1>Архив записей и стран</h1>
+<p class="lead">Здесь видно, какие страны появлялись и исчезали, какие записи пропали из подписки и почему, и когда срабатывала очистка при лимите размера. Всё берётся из файлов репозитория.</p>
+
+<div class="note warn-box" role="note"><b>Важно.</b> Исчезновение записи из подписки — это не доказанное отключение сервера. Причина «случайная очистка» означает, что запись есть у источника, но не вошла в ограниченный бюджет подписки.</div>
+
+<section id="egg3" class="card" hidden style="margin:18px 0"></section>
+
+<nav class="row" aria-label="Разделы архива" style="margin:18px 0">
+  <a class="btn" href="#countries">Страны</a>
+  <a class="btn" href="#removed">Удалённые серверы</a>
+  <a class="btn" href="#cleanup">Очистка подписки</a>
+  <a class="btn" href="#export">Скачать архив</a>
+</nav>
+
+<section id="countries" aria-labelledby="countriesH" data-reveal style="margin-top:20px">
+  <h2 id="countriesH">Страны</h2>
+  <p class="muted">Страна считается по GeoIP. Записи без определённой страны собраны в категорию «Unknown», а не угадываются.</p>
+  <div class="grid" id="countKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+
+  <h3 style="margin-top:22px">Активные страны</h3>
+  """ + _archive_table(["Страна", "Записей сейчас", "Первое наблюдение", "Последнее наблюдение", "Запусков с присутствием", "Возвратов"], "activeList") + """
+  <nav class="pager" id="activePager" aria-label="Страницы: активные страны"></nav>
+
+  <h3 style="margin-top:22px">Исчезнувшие страны</h3>
+  """ + _archive_table(["Страна", "Записей сейчас", "Первое наблюдение", "Последнее наблюдение", "Запусков с присутствием", "Возвратов"], "removedList") + """
+  <nav class="pager" id="removedPager" aria-label="Страницы: исчезнувшие страны"></nav>
+
+  <h3 style="margin-top:22px">Вернувшиеся страны</h3>
+  """ + _archive_table(["Страна", "Записей сейчас", "Первое наблюдение", "Последнее наблюдение", "Запусков с присутствием", "Возвратов"], "returnedList") + """
+  <nav class="pager" id="returnedPager" aria-label="Страницы: вернувшиеся страны"></nav>
+
+  <h3 style="margin-top:22px">График записей по стране</h3>
+  <div class="field" style="max-width:420px"><label for="chartCountry">Страна</label><select id="chartCountry"></select></div>
+  <div class="card" id="chartBox" style="margin-top:12px"><p class="loading">Загрузка…</p></div>
+
+  <h3 style="margin-top:22px">История появления и исчезновения</h3>
+  """ + _archive_table(["Время", "Страна", "Событие", "Записей"], "eventsList") + """
+  <nav class="pager" id="eventsPager" aria-label="Страницы: события стран"></nav>
+</section>
+
+<section id="removed" aria-labelledby="removedH" data-reveal style="margin-top:34px">
+  <h2 id="removedH">Удалённые серверы</h2>
+  <p class="muted">Записи, которые были в подписке и пропали при следующем запуске. Адрес хранится как узел, без UUID, паролей и ключей; идентификатор — короткий отпечаток.</p>
+  <div class="grid" id="remKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+  <p class="note" id="remNote" style="margin-top:12px"></p>
+
+  <div class="card" style="margin:16px 0">
+    <div class="filters">
+      <div class="field" style="grid-column:1/-1"><label for="rQ">Поиск: адрес, протокол, страна, источник или отпечаток</label><input type="search" id="rQ" autocomplete="off"></div>
+      <div class="field"><label for="rCountry">Страна</label><select id="rCountry"></select></div>
+      <div class="field"><label for="rSource">Источник</label><select id="rSource"></select></div>
+      <div class="field"><label for="rReason">Причина</label><select id="rReason"></select></div>
+      <div class="field"><label for="rFrom">Удалено с (дата)</label><input type="date" id="rFrom"></div>
+      <div class="field"><label for="rTo">Удалено по (дата)</label><input type="date" id="rTo"></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <p class="muted" id="rCount" aria-live="polite" style="margin:0"></p>
+      <button class="btn btn-ghost" type="button" id="rReset">Сбросить фильтры</button>
+    </div>
+  </div>
+
+  """ + _archive_table(["Удалено", "Страна", "Источник", "Протокол", "Причина", "Первое обнаружение", "Последнее обнаружение", "Вернулась"], "remList") + """
+  <nav class="pager" id="remPager" aria-label="Страницы: удалённые серверы"></nav>
+</section>
+
+<section id="cleanup" aria-labelledby="cleanH" data-reveal style="margin-top:34px">
+  <h2 id="cleanH">Очистка подписки</h2>
+  <p class="muted">Каждый запуск сборщика: размер до и после очистки, сколько записей удалено, и срабатывало ли ограничение размера 4 МБ.</p>
+  <div class="grid" id="cleanKpis"><div class="card kpi"><div class="l">Загрузка…</div></div></div>
+  <p class="note" id="cleanNote" style="margin-top:12px"></p>
+  <label class="row" style="gap:10px;margin:14px 0"><input type="checkbox" id="cOnly" style="width:22px;height:22px"> Показать только запуски с превышением 4 МБ</label>
+  """ + _archive_table(["Время", "Размер до", "Размер после", "Записей до", "Записей после", "Удалено при очистке", "Удалено из подписки", "Причина запуска", "Превышение 4 МБ", "Причины"], "runsList") + """
+  <nav class="pager" id="runsPager" aria-label="Страницы: запуски очистки"></nav>
+</section>
+
+<section id="export" aria-labelledby="exportH" data-reveal style="margin-top:34px">
+  <h2 id="exportH">Скачать архив</h2>
+  <p class="muted">Файлы формируются сборщиком из реальных данных проекта. Секретов (UUID, паролей, ключей) в них нет.</p>
+  <div class="row">
+    <button class="btn btn-primary" type="button" data-export="all_vpn_archive.json">Единый архив (all_vpn_archive.json)</button>
+    <button class="btn" type="button" data-export="country_history.json">История стран</button>
+    <button class="btn" type="button" data-export="removed_servers.json">Удалённые серверы</button>
+    <button class="btn" type="button" data-export="removal_log.json">Журнал очистки</button>
+  </div>
 </section>
 """))
 
