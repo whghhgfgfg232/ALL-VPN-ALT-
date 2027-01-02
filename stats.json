@@ -1,34 +1,34 @@
 {
-  "updated_utc": "2027-01-02 19:00:44 UTC",
-  "updated_msk": "2027-01-02 22:00:44 МСК",
-  "unique_nodes": 12932,
-  "whitelist_nodes": 2768,
-  "regular_nodes": 10164,
-  "in_subscription": 6390,
+  "updated_utc": "2027-01-02 20:57:23 UTC",
+  "updated_msk": "2027-01-02 23:57:23 МСК",
+  "unique_nodes": 12862,
+  "whitelist_nodes": 2760,
+  "regular_nodes": 10102,
+  "in_subscription": 6358,
   "authors": [
     {
       "name": "HiddifyCode",
       "unique_nodes": 66,
       "whitelist_nodes": 0,
-      "in_subscription": 17
+      "in_subscription": 19
     },
     {
       "name": "Игорек",
-      "unique_nodes": 524,
-      "whitelist_nodes": 33,
-      "in_subscription": 213
+      "unique_nodes": 449,
+      "whitelist_nodes": 24,
+      "in_subscription": 172
     },
     {
       "name": "zieng2",
-      "unique_nodes": 20,
-      "whitelist_nodes": 20,
-      "in_subscription": 20
+      "unique_nodes": 22,
+      "whitelist_nodes": 22,
+      "in_subscription": 22
     },
     {
       "name": "kort0881",
       "unique_nodes": 11106,
       "whitelist_nodes": 1464,
-      "in_subscription": 4900
+      "in_subscription": 4905
     },
     {
       "name": "ByeWhiteLists",
@@ -66,7 +66,7 @@
       "downloaded_bytes": 26966,
       "lines_found": 64,
       "added_unique": 64,
-      "in_subscription": 16
+      "in_subscription": 19
     },
     {
       "id": "HC3",
@@ -90,7 +90,7 @@
       "downloaded_bytes": 702,
       "lines_found": 1,
       "added_unique": 1,
-      "in_subscription": 1
+      "in_subscription": 0
     },
     {
       "id": "IG1",
@@ -99,10 +99,10 @@
       "category": "РФ-пул",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 89297,
-      "lines_found": 265,
-      "added_unique": 253,
-      "in_subscription": 95
+      "downloaded_bytes": 76001,
+      "lines_found": 214,
+      "added_unique": 202,
+      "in_subscription": 67
     },
     {
       "id": "IG2",
@@ -111,10 +111,10 @@
       "category": "РФ-пул",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 3651,
-      "lines_found": 9,
-      "added_unique": 9,
-      "in_subscription": 6
+      "downloaded_bytes": 4304,
+      "lines_found": 13,
+      "added_unique": 13,
+      "in_subscription": 4
     },
     {
       "id": "IG3",
@@ -123,10 +123,10 @@
       "category": "РФ-пул",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 58610,
-      "lines_found": 209,
-      "added_unique": 209,
-      "in_subscription": 73
+      "downloaded_bytes": 55114,
+      "lines_found": 195,
+      "added_unique": 195,
+      "in_subscription": 76
     },
     {
       "id": "IG4",
@@ -135,10 +135,10 @@
       "category": "РФ-пул",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 49106,
-      "lines_found": 132,
-      "added_unique": 21,
-      "in_subscription": 56
+      "downloaded_bytes": 46252,
+      "lines_found": 128,
+      "added_unique": 20,
+      "in_subscription": 41
     },
     {
       "id": "IG5",
@@ -147,10 +147,10 @@
       "category": "Белый список",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 5215,
-      "lines_found": 22,
-      "added_unique": 21,
-      "in_subscription": 22
+      "downloaded_bytes": 5856,
+      "lines_found": 23,
+      "added_unique": 19,
+      "in_subscription": 23
     },
     {
       "id": "IG6",
@@ -159,10 +159,10 @@
       "category": "Белый список",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 6666,
-      "lines_found": 28,
-      "added_unique": 11,
-      "in_subscription": 28
+      "downloaded_bytes": 5863,
+      "lines_found": 23,
+      "added_unique": 0,
+      "in_subscription": 23
     },
     {
       "id": "IG7",
@@ -171,10 +171,10 @@
       "category": "Белый список",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 305,
-      "lines_found": 0,
+      "downloaded_bytes": 1823,
+      "lines_found": 5,
       "added_unique": 0,
-      "in_subscription": 0
+      "in_subscription": 5
     },
     {
       "id": "IG8",
@@ -195,10 +195,10 @@
       "category": "Белый список",
       "http_status": "200",
       "error": "",
-      "downloaded_bytes": 5486,
-      "lines_found": 20,
-      "added_unique": 20,
-      "in_subscription": 20
+      "downloaded_bytes": 6061,
+      "lines_found": 22,
+      "added_unique": 22,
+      "in_subscription": 22
     },
     {
       "id": "KS1",
@@ -209,7 +209,7 @@
       "error": "",
       "downloaded_bytes": 364965,
       "lines_found": 1417,
-      "added_unique": 1417,
+      "added_unique": 1416,
       "in_subscription": 1417
     },
     {
@@ -305,8 +305,8 @@
       "error": "",
       "downloaded_bytes": 2148299,
       "lines_found": 7766,
-      "added_unique": 6345,
-      "in_subscription": 3690
+      "added_unique": 6347,
+      "in_subscription": 3661
     },
     {
       "id": "KC2",
@@ -318,7 +318,7 @@
       "downloaded_bytes": 14972,
       "lines_found": 88,
       "added_unique": 88,
-      "in_subscription": 28
+      "in_subscription": 34
     },
     {
       "id": "KC3",
@@ -330,7 +330,7 @@
       "downloaded_bytes": 115559,
       "lines_found": 651,
       "added_unique": 645,
-      "in_subscription": 220
+      "in_subscription": 259
     },
     {
       "id": "KC4",
@@ -342,7 +342,7 @@
       "downloaded_bytes": 589721,
       "lines_found": 2238,
       "added_unique": 2235,
-      "in_subscription": 804
+      "in_subscription": 811
     },
     {
       "id": "KC5",
@@ -354,7 +354,7 @@
       "downloaded_bytes": 7388,
       "lines_found": 55,
       "added_unique": 45,
-      "in_subscription": 30
+      "in_subscription": 22
     },
     {
       "id": "KC6",
@@ -365,8 +365,8 @@
       "error": "",
       "downloaded_bytes": 47084,
       "lines_found": 302,
-      "added_unique": 243,
-      "in_subscription": 126
+      "added_unique": 245,
+      "in_subscription": 117
     },
     {
       "id": "KC7",
@@ -390,29 +390,29 @@
       "downloaded_bytes": 1735,
       "lines_found": 6,
       "added_unique": 6,
-      "in_subscription": 2
+      "in_subscription": 1
     }
   ],
   "protocols": {
-    "VLESS": 9330,
-    "VMess": 252,
-    "Trojan": 653,
-    "Hysteria2": 439,
-    "SS": 2252,
+    "VLESS": 9306,
+    "VMess": 243,
+    "Trojan": 656,
+    "Hysteria2": 395,
+    "SS": 2256,
     "Другие": 6
   },
   "countries": [
     {
       "code": "US",
-      "count": 4003
+      "count": 3943
     },
     {
       "code": "RU",
-      "count": 1458
+      "count": 1449
     },
     {
       "code": "DE",
-      "count": 1417
+      "count": 1410
     },
     {
       "code": "NL",
@@ -424,7 +424,7 @@
     },
     {
       "code": "FR",
-      "count": 652
+      "count": 653
     },
     {
       "code": "PL",
@@ -435,20 +435,24 @@
       "count": 316
     },
     {
-      "code": "HK",
-      "count": 283
-    },
-    {
       "code": "CA",
-      "count": 276
+      "count": 259
     },
     {
       "code": "FI",
-      "count": 242
+      "count": 243
+    },
+    {
+      "code": "HK",
+      "count": 237
     },
     {
       "code": "IT",
       "count": 193
+    },
+    {
+      "code": "Неизвестно",
+      "count": 153
     },
     {
       "code": "EE",
@@ -479,20 +483,16 @@
       "count": 80
     },
     {
-      "code": "Неизвестно",
-      "count": 80
-    },
-    {
-      "code": "KR",
-      "count": 76
-    },
-    {
       "code": "AT",
       "count": 74
     },
     {
+      "code": "KR",
+      "count": 73
+    },
+    {
       "code": "SG",
-      "count": 72
+      "count": 71
     },
     {
       "code": "BZ",
@@ -504,7 +504,7 @@
     },
     {
       "code": "CZ",
-      "count": 59
+      "count": 57
     },
     {
       "code": "LT",
@@ -512,7 +512,7 @@
     },
     {
       "code": "JP",
-      "count": 52
+      "count": 54
     },
     {
       "code": "CL",
@@ -524,7 +524,7 @@
     },
     {
       "code": "TW",
-      "count": 40
+      "count": 38
     },
     {
       "code": "IE",
@@ -536,7 +536,11 @@
     },
     {
       "code": "AU",
-      "count": 27
+      "count": 26
+    },
+    {
+      "code": "DK",
+      "count": 24
     },
     {
       "code": "CO",
@@ -544,10 +548,6 @@
     },
     {
       "code": "CW",
-      "count": 23
-    },
-    {
-      "code": "DK",
       "count": 23
     },
     {
@@ -592,7 +592,7 @@
     },
     {
       "code": "IN",
-      "count": 13
+      "count": 12
     },
     {
       "code": "SA",
@@ -660,7 +660,7 @@
     },
     {
       "code": "CN",
-      "count": 3
+      "count": 4
     },
     {
       "code": "EG",
@@ -744,18 +744,18 @@
     }
   ],
   "geo": {
-    "ipv4": 6526,
-    "domains": 3186,
-    "dns_resolved": 3125,
-    "cached": 8313,
-    "sent": 99,
-    "ok": true,
+    "ipv4": 6532,
+    "domains": 3146,
+    "dns_resolved": 3090,
+    "cached": 8381,
+    "sent": 46,
+    "ok": false,
     "left": 0
   },
   "sizes": {
-    "sub.txt": "2799954 байт",
-    "sub_b64.txt": "3733273 байт",
-    "sub_wl.txt": "1239115 байт",
+    "sub.txt": "2799807 байт",
+    "sub_b64.txt": "3733077 байт",
+    "sub_wl.txt": "1235422 байт",
     "лимит клиента": "4194304 байт",
     "бюджет обычных": "2800000 байт"
   },
@@ -763,7 +763,7 @@
     "wlru=40",
     "hc=40",
     "ig=40",
-    "wl=11",
+    "wl=10",
     "all=40",
     "ai=40",
     "games=40",
